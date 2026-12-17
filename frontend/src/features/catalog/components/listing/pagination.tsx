@@ -28,7 +28,7 @@ export function Pagination({ query, page, totalPages }: { query: ProductQuery; p
             href={href(p)}
             aria-label={`Page ${p}`}
             aria-current={p === page ? "page" : undefined}
-            className={cn(base, p === page ? "bg-ink text-white" : "hover:bg-sunken")}
+            className={cn(base, p === page ? "bg-contrast text-on-contrast" : "hover:bg-sunken")}
           >
             {p}
           </Link>

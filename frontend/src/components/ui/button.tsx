@@ -9,11 +9,11 @@ const base =
   "inline-flex items-center justify-center gap-2 rounded-pill font-medium whitespace-nowrap transition-[background-color,color,border-color,box-shadow,transform] duration-200 ease-out-expo active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-ink text-white hover:bg-ink-soft",
+  primary: "bg-contrast text-on-contrast hover:bg-contrast-hover",
   signal: "bg-signal text-white hover:bg-signal-hover",
   secondary: "border border-line-strong bg-surface text-ink hover:border-ink",
   ghost: "text-ink hover:bg-sunken",
-  inverse: "bg-white text-ink hover:bg-canvas",
+  inverse: "bg-white text-inverse hover:bg-white/85",
 };
 
 const sizes: Record<Size, string> = {

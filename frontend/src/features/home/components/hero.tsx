@@ -5,7 +5,7 @@ import { HeroIntro } from "./hero-intro";
 
 export function Hero() {
   return (
-    <section aria-labelledby="hero-title" className="relative overflow-hidden bg-ink text-white">
+    <section aria-labelledby="hero-title" className="relative overflow-hidden bg-inverse text-white">
       {/* Soft glow behind the product collage; a single restrained accent. */}
       <div aria-hidden className="pointer-events-none absolute -right-40 bottom-[-30%] size-[720px] rounded-full bg-signal/20 blur-[140px]" />
 

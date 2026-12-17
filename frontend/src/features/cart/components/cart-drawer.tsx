@@ -25,7 +25,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="cart-title">
-          <motion.div className="absolute inset-0 bg-ink/40" onClick={close} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+          <motion.div className="absolute inset-0 bg-scrim" onClick={close} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
           <motion.aside
             initial={{ x: "100%" }}
             animate={{ x: 0 }}

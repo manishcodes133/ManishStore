@@ -14,7 +14,7 @@ const banners = [
 ] as const;
 
 const toneClass = {
-  dark: "bg-ink text-white",
+  dark: "bg-inverse text-white",
   signal: "bg-signal text-white",
   light: "bg-sunken text-ink",
 } as const;

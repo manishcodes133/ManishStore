@@ -60,7 +60,7 @@ export function ListingToolbar({ total, facets, categories, activeFilterCount }:
           <Button variant="secondary" size="sm" className="h-10 lg:hidden" onClick={() => setOpen(true)} aria-haspopup="dialog">
             <SlidersHorizontal className="size-4" aria-hidden />
             Filters
-            {activeFilterCount > 0 && <span className="rounded-pill bg-ink px-1.5 text-xs text-white tabular-nums">{activeFilterCount}</span>}
+            {activeFilterCount > 0 && <span className="rounded-pill bg-contrast px-1.5 text-xs text-on-contrast tabular-nums">{activeFilterCount}</span>}
           </Button>
           <Select label="Sort by" value={query.sort ?? "featured"} onChange={(v) => navigate(updateQuery(query, { sort: v as ProductSort }))}>
             {SORT_OPTIONS.map((o) => (
@@ -77,7 +77,7 @@ export function ListingToolbar({ total, facets, categories, activeFilterCount }:
       <AnimatePresence>
         {open && (
           <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Filters">
-            <motion.div className="absolute inset-0 bg-ink/40" onClick={close} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+            <motion.div className="absolute inset-0 bg-scrim" onClick={close} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
             <motion.div
               initial={{ y: "100%" }}
               animate={{ y: 0 }}

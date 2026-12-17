@@ -41,7 +41,7 @@ export function ActiveFilters({ query, categories }: { query: ProductQuery; cate
           href={chip.href}
           scroll={false}
           aria-label={`Remove filter: ${chip.label}`}
-          className="group inline-flex h-8 items-center gap-1.5 rounded-pill bg-ink pr-2 pl-3.5 text-xs font-medium text-white transition-colors hover:bg-ink-soft"
+          className="group inline-flex h-8 items-center gap-1.5 rounded-pill bg-contrast pr-2 pl-3.5 text-xs font-medium text-on-contrast transition-colors hover:bg-contrast-hover"
         >
           {chip.label}
           <X className="size-3.5 opacity-60 group-hover:opacity-100" aria-hidden />

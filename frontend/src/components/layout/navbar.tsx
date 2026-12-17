@@ -13,6 +13,7 @@ import { cn } from "@/lib/cn";
 import { primaryNav } from "@/lib/site";
 import { useDismissable } from "@/lib/use-dismissable";
 import { Logo } from "./logo";
+import { ThemeToggle } from "./theme-toggle";
 
 function CountBadge({ count }: { count: number }) {
   if (count <= 0) return null;
@@ -71,7 +72,7 @@ export function Navbar() {
       <header
         className={cn(
           "sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-300",
-          scrolled || searchOpen ? "border-line bg-surface/85 shadow-[0_1px_0_rgb(11_12_15/0.02)] backdrop-blur-xl" : "border-transparent bg-canvas",
+          scrolled || searchOpen ? "border-line bg-surface/85 shadow-[0_1px_0_rgb(0_0_0/0.02)] backdrop-blur-xl" : "border-transparent bg-canvas",
         )}
       >
         <div className="container-page flex h-16 items-center gap-4 lg:h-[72px]">
@@ -104,6 +105,7 @@ export function Navbar() {
               <Heart className="size-5" aria-hidden />
               <CountBadge count={wishlistCount} />
             </Link>
+            <ThemeToggle />
             <IconButton label={`Cart, ${cartCount} items`} className="relative" onClick={() => setCartOpen(true)}>
               <ShoppingBag className="size-5" aria-hidden />
               <CountBadge count={cartCount} />
@@ -117,7 +119,7 @@ export function Navbar() {
       <AnimatePresence>
         {menuOpen && (
           <div className="fixed inset-0 z-50 lg:hidden" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu">
-            <motion.div className="absolute inset-0 bg-ink/40" onClick={closeMenu} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+            <motion.div className="absolute inset-0 bg-scrim" onClick={closeMenu} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
             <motion.nav
               aria-label="Mobile"
               initial={{ x: "-100%" }}

@@ -25,9 +25,9 @@ function CheckRow({ checked, onChange, label, count, disabled }: { checked: bool
       <input type="checkbox" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span
         aria-hidden
-        className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-line-strong bg-surface transition-colors group-hover:border-ink peer-checked:border-ink peer-checked:bg-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-signal"
+        className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-line-strong bg-surface transition-colors group-hover:border-ink peer-checked:border-ink peer-checked:bg-contrast peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-signal"
       >
-        <Check className={cn("size-3 text-white", !checked && "invisible")} strokeWidth={3} />
+        <Check className={cn("size-3 text-on-contrast", !checked && "invisible")} strokeWidth={3} />
       </span>
       <span className="flex-1">{label}</span>
       {count !== undefined && <span className="text-xs text-subtle tabular-nums">{count}</span>}
@@ -117,7 +117,7 @@ export function FilterPanel({ facets, categories }: FilterPanelProps) {
                   onClick={() => navigate(updateQuery(query, { category: c.slug }))}
                   className={cn(
                     "w-full rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors",
-                    active ? "bg-ink font-medium text-white" : "text-muted hover:bg-sunken hover:text-ink",
+                    active ? "bg-contrast font-medium text-on-contrast" : "text-muted hover:bg-sunken hover:text-ink",
                   )}
                 >
                   {c.name}

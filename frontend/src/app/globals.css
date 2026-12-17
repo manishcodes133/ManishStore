@@ -1,6 +1,12 @@
 @import "tailwindcss";
 
 /*
+ * Theme: <html data-theme="light|dark">, set before first paint by the script in
+ * app/layout.tsx (see lib/theme.ts). `dark:` targets the dark theme, not the OS setting.
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
  * ManishStore design tokens.
  * One neutral scale, one accent ("signal"), and semantic status colours.
  * Every component reads these tokens; never hard-code hex values in components.
@@ -43,6 +49,20 @@
   --color-danger: #c62828;
   --color-danger-soft: #fdecec;
 
+  /*
+   * Role colours. They differ from the neutrals above in how they behave in dark mode:
+   * - contrast / on-contrast: the strongest fill, for primary buttons and selected
+   *   controls. Ink-on-paper in light mode; it flips to paper-on-ink in dark mode.
+   * - inverse: the background of dark bands (hero, footer, newsletter). They stay
+   *   dark in both themes, so text on them is always text-white.
+   * - scrim: the dimming layer behind drawers and dialogs.
+   */
+  --color-contrast: #0b0c0f;
+  --color-contrast-hover: #1a1c21;
+  --color-on-contrast: #ffffff;
+  --color-inverse: #0b0c0f;
+  --color-scrim: rgb(11 12 15 / 0.4);
+
   /* Radius & elevation */
   --radius-card: 1.25rem;
   --radius-pill: 999px;
@@ -60,6 +80,41 @@
     from { background-position: 200% 0; }
     to { background-position: -200% 0; }
   }
+}
+
+/* Dark theme: overrides the token values above; utilities read them through var(). */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-ink: #f2f1ed;
+  --color-ink-soft: #d9d7d1;
+  --color-canvas: #0d0e11;
+  --color-surface: #16181c;
+  --color-sunken: #202227;
+  --color-line: #2a2d33;
+  --color-line-strong: #3b3e46;
+  --color-muted: #a5a9b2;
+  --color-subtle: #81858f;
+
+  --color-signal: #ff5a1f;
+  --color-signal-hover: #ff7442;
+  --color-signal-soft: #3a1c10;
+
+  --color-success: #4ade80;
+  --color-success-soft: #10291a;
+  --color-warning: #fbbf24;
+  --color-warning-soft: #2e2110;
+  --color-danger: #f87171;
+  --color-danger-soft: #331617;
+
+  --color-contrast: #f2f1ed;
+  --color-contrast-hover: #d9d7d1;
+  --color-on-contrast: #0b0c0f;
+  --color-inverse: #1b1d22;
+  --color-scrim: rgb(0 0 0 / 0.6);
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.3), 0 24px 48px -20px rgb(0 0 0 / 0.7);
 }
 
 @layer base {

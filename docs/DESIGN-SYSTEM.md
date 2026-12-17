@@ -15,6 +15,8 @@ All tokens are defined once in [`frontend/src/app/globals.css`](../frontend/src/
 | Neutrals | `ink` #0B0C0F · `ink-soft` · `canvas` #F5F4F0 (page) · `surface` #FFF (cards) · `sunken` · `line` · `line-strong` · `muted` (body copy) · `subtle` (meta) |
 | Accent | `signal` #FF5A1F · `signal-hover` · `signal-soft` |
 | Status | `success` / `warning` / `danger`, each with a `-soft` background |
+| Roles | `contrast` / `contrast-hover` / `on-contrast`: primary buttons and selected controls (flip to light-on-dark in dark mode) · `inverse`: dark bands such as hero, footer and newsletter (dark in both themes, text is always `text-white`) · `scrim`: overlay behind drawers. Use these, not `bg-ink`, for fills |
+| Theme | Light and dark. `<html data-theme>` is set before first paint from the saved choice or the OS setting ([`lib/theme.ts`](../frontend/src/lib/theme.ts)); the navbar `ThemeToggle` switches it. Dark values override the same tokens in [`globals.css`](../frontend/src/app/globals.css), so components rarely need `dark:` |
 | Type | `font-display` (Inter Tight) for headings and prices; `font-sans` (Inter) for UI and body. Fluid sizes `text-display-xl/lg/md`; utility `eyebrow` for section labels |
 | Radius | `rounded-card` 20px · `rounded-pill` · `rounded-xl` for thumbnails |
 | Elevation | `shadow-card` (resting) · `shadow-lift` (hover, drawers, toasts) |

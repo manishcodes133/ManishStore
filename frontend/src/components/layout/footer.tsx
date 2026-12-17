@@ -5,7 +5,7 @@ import { primaryNav, site } from "@/lib/site";
 
 export function Footer() {
   return (
-    <footer className="bg-ink text-white">
+    <footer className="bg-inverse text-white dark:border-t dark:border-line">
       <div className="container-page grid gap-12 py-16 md:grid-cols-12 lg:py-20">
         <div className="md:col-span-5">
           <Logo tone="light" />
