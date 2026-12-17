@@ -3,21 +3,33 @@
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ShoppingBag, Trash2, X } from "lucide-react";
+import { AlertCircle, ShoppingBag, Trash2, X } from "lucide-react";
 import { useCallback } from "react";
-import { Button, ButtonLink, IconButton } from "@/components/ui/button";
+import { useToast } from "@/components/providers/toast-provider";
+import { ButtonLink, IconButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
+import { useSession } from "@/features/auth/session";
+import { isApiError } from "@/lib/api/errors";
 import { formatPrice } from "@/lib/format";
 import { site } from "@/lib/site";
 import { useDismissable } from "@/lib/use-dismissable";
-import { cartActions, lineLimit, useCartLines, useCartSubtotal } from "../store";
+import { cartActions, useCartLines, useCartStatus, useCartSubtotal } from "../store";
 
 export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const lines = useCartLines();
   const subtotal = useCartSubtotal();
+  const status = useCartStatus();
+  const { user } = useSession();
+  const toast = useToast();
   const close = useCallback(() => onClose(), [onClose]);
   useDismissable(open, close);
+
+  const needsAttention = lines.some((l) => l.hasIssue);
+  const run = (change: Promise<unknown>) =>
+    change.catch((error) =>
+      toast({ tone: "error", title: "Couldn't update your cart", description: isApiError(error) ? error.message : "Please try again." }),
+    );
 
   const remainingForFreeDelivery = site.freeDeliveryThreshold - subtotal;
 
@@ -42,7 +54,17 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
               </IconButton>
             </div>
 
-            {lines.length === 0 ? (
+            {status === "error" && lines.length === 0 ? (
+              <div className="flex flex-1 items-center p-6">
+                <EmptyState
+                  className="w-full"
+                  icon={AlertCircle}
+                  title="Couldn't load your cart"
+                  description="The store service isn't responding. Check your connection and try again."
+                  action={<button type="button" className="text-sm font-medium underline" onClick={() => cartActions.load()}>Try again</button>}
+                />
+              </div>
+            ) : lines.length === 0 ? (
               <div className="flex flex-1 items-center p-6">
                 <EmptyState
                   className="w-full"
@@ -68,18 +90,28 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                               {line.name}
                             </Link>
                           </div>
-                          <IconButton label={`Remove ${line.name}`} className="-mt-1 -mr-2 size-8 text-subtle hover:text-danger" onClick={() => cartActions.remove(line.productId)}>
+                          <IconButton label={`Remove ${line.name}`} className="-mt-1 -mr-2 size-8 text-subtle hover:text-danger" onClick={() => run(cartActions.remove(line.productId))}>
                             <Trash2 className="size-4" aria-hidden />
                           </IconButton>
                         </div>
+                        {line.hasIssue && (
+                          <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-danger">
+                            <AlertCircle className="size-3.5 shrink-0" aria-hidden />
+                            {line.maxQuantity === 0 ? "No longer available. Remove it to check out." : `Only ${line.maxQuantity} available. Lower the quantity to check out.`}
+                          </p>
+                        )}
                         <div className="mt-auto flex items-center justify-between pt-3">
-                          <QuantityStepper
-                            value={line.quantity}
-                            max={lineLimit(line.maxQuantity)}
-                            onChange={(q) => cartActions.setQuantity(line.productId, q)}
-                            label={`Quantity of ${line.name}`}
-                          />
-                          <p className="text-sm font-semibold tabular-nums">{formatPrice(line.unitPrice * line.quantity)}</p>
+                          {line.maxQuantity > 0 ? (
+                            <QuantityStepper
+                              value={line.quantity}
+                              max={Math.max(line.quantity, line.maxQuantity)}
+                              onChange={(q) => run(cartActions.setQuantity(line.productId, q))}
+                              label={`Quantity of ${line.name}`}
+                            />
+                          ) : (
+                            <span className="text-sm text-muted">Qty {line.quantity}</span>
+                          )}
+                          <p className="text-sm font-semibold tabular-nums">{formatPrice(line.lineTotal)}</p>
                         </div>
                       </div>
                     </li>
@@ -96,8 +128,16 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                     <span className="text-sm text-muted">Subtotal</span>
                     <span className="font-display text-xl font-semibold tabular-nums">{formatPrice(subtotal)}</span>
                   </div>
-                  <Button className="w-full" size="lg" disabled>Checkout opens soon</Button>
-                  <p className="text-center text-xs text-subtle">Your cart is saved on this device. Taxes, delivery and the final total are confirmed at checkout.</p>
+                  {needsAttention ? (
+                    <p className="rounded-xl bg-danger-soft px-4 py-3 text-center text-sm font-medium text-danger">Fix the items marked above to check out.</p>
+                  ) : (
+                    <ButtonLink href="/checkout" className="w-full" size="lg" onClick={close}>
+                      Checkout
+                    </ButtonLink>
+                  )}
+                  <p className="text-center text-xs text-subtle">
+                    {user ? "Your cart is saved to your account." : "Your cart is saved in this browser. Sign in to keep it on every device."} Discounts and the final total are confirmed at checkout.
+                  </p>
                 </div>
               </>
             )}

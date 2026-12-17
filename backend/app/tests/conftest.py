@@ -31,7 +31,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 def engine() -> Iterator[Engine]:
     settings = get_settings()
     url = settings.database_url(settings.mysql_test_database)
-    test_engine = create_engine(url, pool_pre_ping=True)
+    test_engine = create_engine(url, pool_pre_ping=True, isolation_level="READ COMMITTED")  # same as the app
 
     cfg = Config(str(BACKEND_DIR / "alembic.ini"))
     cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
@@ -148,3 +148,76 @@ def product(db: Session):
 @pytest.fixture(autouse=True)
 def _mysql_strict_mode(db: Session) -> None:
     db.execute(text("SET SESSION sql_mode = 'STRICT_ALL_TABLES,ONLY_FULL_GROUP_BY,NO_ZERO_DATE'"))
+
+
+# ---------- auth helpers ----------
+
+API = "/api/v1"
+PASSWORD = "correct horse battery"
+
+
+def use_session(client: TestClient, body: dict) -> dict:
+    """Keeps the client's X-CSRF-Token header in step with the token the API just issued."""
+    if "csrfToken" in body:
+        client.headers["X-CSRF-Token"] = body["csrfToken"]
+    return body
+
+
+@pytest.fixture
+def csrf(client: TestClient) -> str:
+    """Starts a browser session: gets the CSRF cookie and sends it back as a header on every write."""
+    return use_session(client, client.get(f"{API}/auth/session").json())["csrfToken"]
+
+
+@pytest.fixture
+def register(client: TestClient, csrf):
+    def _register(email: str | None = None, password: str = PASSWORD, full_name: str = "Asha Verma") -> dict:
+        response = client.post(
+            f"{API}/auth/register", json={"email": email or f"shopper{next(_seq)}@example.com", "password": password, "fullName": full_name}
+        )
+        assert response.status_code == 201, response.text
+        return use_session(client, response.json())
+
+    return _register
+
+
+@pytest.fixture
+def login(client: TestClient, csrf):
+    def _login(email: str, password: str = PASSWORD):
+        response = client.post(f"{API}/auth/login", json={"email": email, "password": password})
+        if response.status_code == 200:
+            use_session(client, response.json())
+        return response
+
+    return _login
+
+
+@pytest.fixture
+def make_account(db: Session):
+    """A user with a real password, created directly in the database."""
+    from app.core.security import hash_password
+
+    def _make(role: RoleName = RoleName.CUSTOMER, email: str | None = None, password: str = PASSWORD) -> User:
+        user = User(
+            email=email or f"account{next(_seq)}@example.com",
+            password_hash=hash_password(password),
+            full_name="Test Account",
+            role=db.scalar(select(Role).where(Role.name == role.value)),
+        )
+        db.add(user)
+        db.flush()
+        return user
+
+    return _make
+
+
+COOKIE_PATHS = {"ms_access": API, "ms_refresh": f"{API}/auth", "ms_cart": API, "ms_csrf": "/"}
+
+
+def replace_cookie(client: TestClient, name: str, value: str) -> None:
+    """Puts back or overwrites a cookie the way the API sets it (simulates a replayed or copied cookie)."""
+    domain = next(c.domain for c in client.cookies.jar)  # the test host, as the cookie jar records it
+    path = COOKIE_PATHS[name]
+    if any(c.name == name for c in client.cookies.jar):
+        client.cookies.delete(name, domain=domain, path=path)
+    client.cookies.set(name, value, domain=domain, path=path)

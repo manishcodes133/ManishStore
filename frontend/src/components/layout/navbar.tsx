@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Heart, Menu, Search, ShoppingBag, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { IconButton } from "@/components/ui/button";
+import { AccountMenu } from "@/features/auth/account-menu";
 import { CartDrawer } from "@/features/cart/components/cart-drawer";
 import { CART_OPEN_EVENT, useCartCount } from "@/features/cart/store";
 import { SearchCombobox } from "@/features/search/search-combobox";
@@ -106,6 +107,7 @@ export function Navbar() {
               <CountBadge count={wishlistCount} />
             </Link>
             <ThemeToggle />
+            <AccountMenu />
             <IconButton label={`Cart, ${cartCount} items`} className="relative" onClick={() => setCartOpen(true)}>
               <ShoppingBag className="size-5" aria-hidden />
               <CountBadge count={cartCount} />

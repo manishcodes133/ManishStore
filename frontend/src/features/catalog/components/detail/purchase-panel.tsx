@@ -1,16 +1,19 @@
 "use client";
 
 import { ShoppingBag, Zap } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
-import { lineLimit, openCart, useCartQuantity } from "@/features/cart/store";
+import { lineLimit, useCartQuantity } from "@/features/cart/store";
 import { useAddToCart, type CartProduct } from "@/features/cart/use-add-to-cart";
 import { ShareButton, WishlistButton } from "../product-actions";
 
 /** Quantity, Add to cart, Buy now, wishlist and share for the product page. */
 export function PurchasePanel({ product }: { product: CartProduct }) {
+  const router = useRouter();
   const addToCart = useAddToCart();
+  const [busy, setBusy] = useState(false);
   const inCart = useCartQuantity(product.id);
   const limit = lineLimit(product.stock);
   const addable = Math.max(0, limit - inCart);
@@ -20,16 +23,20 @@ export function PurchasePanel({ product }: { product: CartProduct }) {
   const soldOut = product.stock <= 0;
   const maxed = !soldOut && addable === 0;
 
-  function add() {
-    const result = addToCart(product, qty);
-    if (result.status === "added" || result.status === "capped") setQuantity(1);
-    return result;
+  async function add() {
+    setBusy(true);
+    try {
+      const result = await addToCart(product, qty);
+      if (result.status === "added" || result.status === "capped") setQuantity(1);
+      return result;
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function buyNow() {
-    // Checkout is built in Phase 5; until then Buy now adds the item and opens the cart.
-    if (!maxed) add();
-    openCart();
+  async function buyNow() {
+    const result = maxed ? null : await add();
+    if (!result || result.status === "added" || result.status === "capped" || result.status === "limit_reached") router.push("/checkout");
   }
 
   return (
@@ -45,11 +52,11 @@ export function PurchasePanel({ product }: { product: CartProduct }) {
       )}
 
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Button size="lg" className="flex-1" onClick={add} disabled={soldOut || maxed}>
+        <Button size="lg" className="flex-1" onClick={add} disabled={soldOut || maxed || busy} aria-busy={busy}>
           <ShoppingBag className="size-4" aria-hidden />
           {soldOut ? "Out of stock" : maxed ? "Maximum in cart" : "Add to cart"}
         </Button>
-        <Button size="lg" variant="signal" className="flex-1" onClick={buyNow} disabled={soldOut}>
+        <Button size="lg" variant="signal" className="flex-1" onClick={buyNow} disabled={soldOut || busy}>
           <Zap className="size-4" aria-hidden />
           Buy now
         </Button>

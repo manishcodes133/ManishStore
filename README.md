@@ -31,6 +31,8 @@ API_BASE_URL=http://127.0.0.1:8000/api/v1   # use your API_PORT
 
 In API mode the backend must be running during `npm run build`, because product pages are prerendered from it.
 
+Accounts, the cart and checkout always need the backend, whatever `CATALOG_SOURCE` says. The backend's `CORS_ORIGINS` must include the site's origin (for example `http://localhost:3000`).
+
 ## Run the backend (Docker)
 
 Requires Docker with Compose v2.
@@ -38,8 +40,11 @@ Requires Docker with Compose v2.
 ```bash
 cp .env.example .env          # then set real passwords; .env is git-ignored
 docker compose up -d --build  # MySQL, Redis and the API; migrations run on start
-docker compose exec backend python -m app.db.seed   # development data (refuses in production)
+docker compose exec backend python -m app.db.seed   # development data and coupons WELCOME10, FLAT500 (refuses in production)
+docker compose exec backend python -m app.scripts.create_admin --email you@example.com   # optional: an admin account
 ```
+
+`.env` must set `JWT_SECRET` (at least 32 characters; see `.env.example`).
 
 - API docs: http://localhost:8000/api/v1/docs (Swagger UI) and `/api/v1/openapi.json`
 - Health: `/api/v1/health/live` and `/api/v1/health/ready` (checks MySQL and Redis)

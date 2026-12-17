@@ -12,19 +12,8 @@ export function useAddToCart() {
   const toast = useToast();
 
   return useCallback(
-    (product: CartProduct, quantity = 1): AddResult => {
-      const result = cartActions.add(
-        {
-          productId: product.id,
-          slug: product.slug,
-          name: product.name,
-          brand: product.brand,
-          image: product.images[0]?.url ?? "",
-          unitPrice: product.price,
-          maxQuantity: product.stock,
-        },
-        quantity,
-      );
+    async (product: CartProduct, quantity = 1): Promise<AddResult> => {
+      const result = await cartActions.add(product.id, quantity);
 
       switch (result.status) {
         case "added":
@@ -38,6 +27,9 @@ export function useAddToCart() {
           break;
         case "out_of_stock":
           toast({ tone: "error", title: "Out of stock", description: `${product.name} is currently unavailable.` });
+          break;
+        case "error":
+          toast({ tone: "error", title: "Couldn't add to cart", description: result.message });
           break;
       }
       return result;

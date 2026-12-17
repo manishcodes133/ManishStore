@@ -35,3 +35,9 @@ class Page[T](ApiModel):
 class ErrorResponse(BaseModel):
     detail: str
     code: str
+
+
+class ApiInput(BaseModel):
+    """Base for request bodies: accepts camelCase (from the site) or snake_case, rejects unknown fields."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid", str_strip_whitespace=True)

@@ -1,4 +1,4 @@
-"""Idempotent development seed: roles + the catalogue. Run with `python -m app.db.seed`.
+"""Idempotent development seed: roles, the catalogue and sample coupons. Run with `python -m app.db.seed`.
 
 Re-running updates existing rows (matched by slug/SKU) instead of duplicating them.
 Refuses to run in production.
@@ -15,8 +15,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.logging import configure_logging
-from app.models import Brand, Category, Inventory, Product, ProductImage, ProductSpecification, Role
-from app.models.enums import RoleName
+from app.models import Brand, Category, Coupon, Inventory, Product, ProductImage, ProductSpecification, Role
+from app.models.enums import DiscountType, RoleName
 
 logger = logging.getLogger(__name__)
 SEED_FILE = Path(__file__).parent / "seed_data" / "catalog.json"
@@ -80,10 +80,38 @@ def seed_catalog(session: Session, data: dict) -> None:
         session.add(product)
 
 
+# Development coupons. Only created when missing, so edits made through the admin API are kept.
+DEV_COUPONS = (
+    {
+        "code": "WELCOME10",
+        "description": "10% off your order, up to ₹2,000 (orders of ₹999 or more)",
+        "discount_type": DiscountType.PERCENT,
+        "value": Decimal("10"),
+        "min_order_amount": Decimal("999"),
+        "max_discount_amount": Decimal("2000"),
+        "per_user_limit": 1,
+    },
+    {
+        "code": "FLAT500",
+        "description": "₹500 off orders of ₹5,000 or more",
+        "discount_type": DiscountType.FIXED,
+        "value": Decimal("500"),
+        "min_order_amount": Decimal("5000"),
+    },
+)
+
+
+def seed_coupons(session: Session) -> None:
+    for data in DEV_COUPONS:
+        if not session.scalar(select(Coupon).where(Coupon.code == data["code"])):
+            session.add(Coupon(**data))
+
+
 def run(session: Session) -> None:
     data = json.loads(SEED_FILE.read_text(encoding="utf-8"))
     seed_roles(session)
     seed_catalog(session, data)
+    seed_coupons(session)
     session.commit()
 
 

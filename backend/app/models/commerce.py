@@ -36,6 +36,7 @@ class CartItem(TimestampMixin, Base):
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
 
     cart: Mapped[Cart] = relationship(back_populates="items")
+    product = relationship("Product")
 
 
 class Wishlist(Base):

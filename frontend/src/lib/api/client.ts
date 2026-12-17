@@ -22,6 +22,20 @@ function buildUrl(baseUrl: string, path: string, query?: Record<string, QueryVal
   return url.toString();
 }
 
+/** Maps FastAPI's `errors: [{loc: ["body", "shippingAddress", "postalCode"], message}]` to `{ postalCode: message }`. */
+function fieldErrors(payload: unknown): Record<string, string> {
+  const errors = payload && typeof payload === "object" && "errors" in payload && Array.isArray(payload.errors) ? payload.errors : [];
+  const fields: Record<string, string> = {};
+  for (const error of errors) {
+    const loc: unknown[] = Array.isArray(error?.loc) ? error.loc : [];
+    const name = loc.at(-1);
+    if (typeof name === "string" && typeof error.message === "string" && !(name in fields)) {
+      fields[name] = error.message.replace(/^Value error, /, "");
+    }
+  }
+  return fields;
+}
+
 /**
  * The single HTTP entry point to the FastAPI backend.
  * Sends cookies (auth lives in httpOnly cookies), enforces a timeout,
@@ -64,7 +78,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions): Prom
       payload && typeof payload === "object" && "code" in payload && typeof payload.code === "string"
         ? payload.code
         : "api_error";
-    throw new ApiError(detail, response.status, code);
+    throw new ApiError(detail, response.status, code, fieldErrors(payload));
   }
   return payload as T;
 }

@@ -1,10 +1,11 @@
 """Application settings, read from environment variables (and .env files in development)."""
 
+from decimal import Decimal
 from functools import lru_cache
 from typing import Literal
 from urllib.parse import quote_plus
 
-from pydantic import Field, SecretStr, computed_field
+from pydantic import Field, SecretStr, computed_field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -35,6 +36,32 @@ class Settings(BaseSettings):
     # Listing limits shared with the frontend contract.
     max_page_size: int = Field(default=48, ge=1)
     default_page_size: int = Field(default=12, ge=1)
+
+    # --- Auth ---
+    # Signs access tokens. Required: at least 32 characters, e.g. `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+    jwt_secret: SecretStr = SecretStr("")
+    access_token_minutes: int = Field(default=15, ge=1, le=60)
+    refresh_token_days: int = Field(default=30, ge=1, le=90)
+    # Secure cookies need HTTPS. Unset means "secure in production only".
+    cookie_secure: bool | None = None
+    # Set to the parent domain (e.g. .example.com) when the site and the API are on different subdomains.
+    cookie_domain: str | None = None
+
+    # --- Commerce rules (INR). The frontend shows these; only the backend applies them. ---
+    max_quantity_per_line: int = Field(default=10, ge=1)
+    free_shipping_threshold: Decimal = Decimal("999.00")
+    shipping_fee: Decimal = Decimal("99.00")
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def _jwt_secret_strength(cls, value: SecretStr) -> SecretStr:
+        if len(value.get_secret_value()) < 32:
+            raise ValueError("JWT_SECRET must be set to at least 32 characters.")
+        return value
+
+    @property
+    def secure_cookies(self) -> bool:
+        return self.is_production if self.cookie_secure is None else self.cookie_secure
 
     def database_url(self, database: str | None = None) -> str:
         password = quote_plus(self.mysql_password.get_secret_value())
