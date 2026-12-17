@@ -1,0 +1,147 @@
+# ManishStore — Architecture Assessment & Implementation Plan
+
+_Phase 1 deliverable. Written 2026-12-11 against commit `f82d72c`._
+
+## 1. Current state (legacy Vite site)
+
+| Area | What exists |
+|---|---|
+| Tooling | Vite 5.2 (only dependency), vanilla JS ES modules, no framework, no tests, no lint |
+| Pages | One page, `index.html` (~400 lines). Nav links to `about.html`, `product.html`, `contact.html` and `addTocart.html`, but none of those pages exist |
+| Styling | `style.css` (~22 KB) holds every style; Font Awesome comes from a CDN |
+| Data | `api/products.json`: 6 products, imported at build time (no real API) |
+| Logic | `main.js` → `public/homeProductCard.js` copies `<template id="productTemplate">` once per product |
+| Assets | 16 images in `public/images/` (~8.5 MB in total) |
+
+### Bugs and defects
+
+1. **Product cards are mostly empty.** Only `name` is written into each card. Image, category, description, price and stock stay blank.
+2. The code reads `immage` but the JSON field is `image`. The image paths `../images/x.png` are also wrong, because Vite serves `public/` at `/`.
+3. The card template repeats the "Total stock available" block. The +/− quantity buttons do nothing, and there's no add-to-cart.
+4. **The HTML isn't valid:** the nav `<ul>`s are nested wrongly and never closed, and there are stray `</div></div></div></section>` closing tags after the promo section.
+5. Links go to 4 pages that don't exist. The cart counter is hard-coded to `0`.
+6. The JSON data has copy-paste errors: Speakers and Television reuse the Headphones and Smartwatch descriptions. Prices are in USD, but Cashfree takes INR.
+7. **Leftover tutorial branding:** the page text still mentions "Thapa eComStore", "Thapa Store", "Manish EduHub" and alt text "thapa technical home page". All of it has to go before this becomes a portfolio project.
+8. Content and performance: `heroSection.svg` is 1.9 MB (a raster image embedded in an SVG), and `heroImage.png` and `ecompost.png` are 1.4–1.9 MB each. None are optimised or lazy-loaded. The footer image is hot-linked from `postimg.cc`.
+9. Spelling mistakes in the UI text ("gurantee", "Show now").
+
+### Unused files
+
+`counter.js`, `javascript.svg`, `public/vite.svg` (leftovers from the Vite starter), `public/images/heroImage.png`, `log.png`, `logos.png`, `shopping.png` (no page uses them).
+
+### Security
+
+- `npm audit`: 6 vulnerabilities (1 moderate, 5 high), all in build-time dependencies (esbuild, rollup, postcss, nanoid, source-map-js) that come in through Vite 5.2. None of them reach the shipped bundle. The rewrite replaces this toolchain anyway.
+- No secrets in the repo. No backend, so there's no server-side attack surface yet.
+- `README.md` is UTF-16 encoded, so it shows up garbled on GitHub.
+
+### What's worth keeping
+
+- The product images: laptop, phone, headphones, watch, speakers, TV, mobiles, logo.
+- The 6 products, which become the start of the seed data once the copy is fixed and the prices are in INR.
+- The information architecture: an announcement bar, hero, promo tiles, policy strip, products, why-choose-us and footer. All of these carry over to the new homepage.
+
+## 2. Target architecture
+
+```
+ManishStore/
+├── legacy/                 # original Vite site, moved here untouched (still runnable)
+├── frontend/               # Next.js (App Router) + TypeScript + Tailwind + Framer Motion + Lucide
+│   └── src/
+│       ├── app/            # routes: (shop), product/[slug], cart, checkout, account/*, admin/*
+│       ├── components/     # ui/ (design system primitives), product/, layout/, admin/
+│       ├── lib/            # typed API client, auth helpers, formatters
+│       └── hooks/, store/  # cart & wishlist state (server-synced)
+├── backend/                # FastAPI + SQLAlchemy 2 + Alembic + Pydantic v2
+│   └── app/
+│       ├── api/v1/         # thin routers only
+│       ├── core/           # settings, security, logging, errors
+│       ├── models/ schemas/ repositories/ services/
+│       ├── integrations/   # cashfree client, redis
+│       ├── middleware/     # rate limit, request id, CSRF
+│       ├── db/             # session, base, seed
+│       └── tests/
+├── docker-compose.yml      # mysql, redis, backend, frontend
+├── .github/workflows/      # lint + test + build
+└── docs/
+```
+
+### Key decisions
+
+| Decision | Choice | Why |
+|---|---|---|
+| Language | **TypeScript** on the frontend | Typed API contracts are important for checkout and payment code |
+| Auth | Short-lived JWT access token + rotating refresh token, both in **httpOnly, Secure, SameSite=Lax cookies**. CSRF is double-submit for writes. Passwords hashed with Argon2 | Tokens never reach JS (XSS-safe). RBAC via a `roles` table |
+| Money | Stored as `DECIMAL(10,2)` in **INR** | Cashfree settles in INR. Floats are never used for money |
+| Pricing authority | The backend recomputes the cart total, coupon and shipping from the DB when the order is created. The client total is ignored | Required by the spec |
+| Payments | Order → `PENDING_PAYMENT` → Cashfree order is created server-side → the frontend opens Cashfree's JS checkout using only `payment_session_id` → the order becomes `PAID` **only** after the webhook (HMAC-SHA256 signature checked) or a server-side `GET /orders/{id}/payments` check | No trust in redirects or query params |
+| Idempotency | Unique `cf_order_id` and unique `(provider, provider_payment_id)` on `payments`. Webhook events are recorded with a unique event key. Order status changes use `SELECT … FOR UPDATE` | Prevents an order being processed twice |
+| Inventory | Stock is reserved by decrementing it inside the order transaction (row lock), and released when a payment fails or expires | Prevents overselling |
+| Redis | (1) product/category list cache with invalidation on admin writes, (2) rate-limit counters, (3) refresh-token denylist / session revocation, (4) search suggestion cache | Only where it actually helps |
+| Images | Uploads stored on local disk volume behind `/media`, served via Next `<Image>` | Easy to swap for S3 later; no cloud needed to run |
+
+### Database tables
+
+`roles`, `users`, `addresses`, `categories` (self-referencing parent), `products` (sku unique, slug unique, brand, price, compare_at_price, is_active, specs JSON), `product_images`, `inventory` (1:1 product, quantity, reserved), `carts`, `cart_items` (unique cart+product), `wishlists` (unique user+product), `coupons` (code unique, type, value, min_order, usage limits, validity window), `orders` (order_number unique, status, money snapshot, address snapshot JSON), `order_items` (price snapshot), `payments` (unique cf ids, status, raw payload), `payment_events` (unique webhook event key), `reviews` (unique user+product, verified-purchase flag).
+
+Indexes go on every foreign key, `products(category_id, is_active, price)`, `products(created_at)`, `orders(user_id, created_at)`, and a FULLTEXT index on `products(name, description, brand)` for search.
+
+## 3. Phased plan
+
+| Phase | Deliverable | How it's checked |
+|---|---|---|
+| 1 | This document; legacy site moved to `legacy/` and still runs | `npm run dev` in `legacy/` |
+| 2 | Next.js app, design tokens (type scale, spacing, colour), UI primitives (Button, Input, Badge, Skeleton, Toast, Dialog, Drawer, EmptyState) | Build passes, lint is clean |
+| 3 | Homepage (all 14 sections), listing pages with filters, sort and pagination, search with suggestions, product detail page. All pages read from the **real API** | Playwright smoke test |
+| 4 | FastAPI skeleton, models, Alembic migrations, seed data, catalog endpoints, Swagger, docker-compose with MySQL and Redis | pytest + the `/docs` page |
+| 5 | Register, login, refresh and logout; RBAC; server-side cart with a guest cart merged on login; coupons; checkout that creates the order | pytest auth and checkout tests |
+| 6 | Cashfree sandbox: create order, verify, webhook, plus failed, pending and duplicate paths | Unit tests with signed webhook fixtures; manual sandbox test **(needs your test keys)** |
+| 7 | Customer account pages and the admin dashboard (KPIs, charts, product, order, customer and coupon management, image upload) | Tests that admin routes reject non-admins |
+| 8 | Redis caching, rate limiting, image optimisation, query tuning | Cache hit/miss tests |
+| 9 | Full pytest suite, Vitest component tests, Playwright checkout flow, GitHub Actions CI | CI passes |
+| 10 | Final review, `README`, `.env.example`, production compose profile, deployment notes | Fresh-clone setup works |
+
+### What I need from you
+
+- **Cashfree sandbox App ID and Secret Key** (Phase 6). You put them in `backend/.env`, which git ignores. They never go in code. Without them, payment code is covered by unit tests with signed test payloads, but the real sandbox checkout can't be tested end to end.
+- A public webhook URL is only needed to test webhooks against Cashfree itself (for example with an ngrok tunnel). Otherwise, the order is verified server-side when the customer returns from Cashfree.
+
+## 4. Progress log
+
+### Phase 2: Frontend foundation (2026-12-11)
+- Legacy site moved to `legacy/` without changes; it still builds there.
+- `frontend/` created: Next.js 16.5 (App Router, Cache Components), TypeScript, Tailwind v4, Framer Motion, Lucide. No other runtime dependencies.
+- Design system: see [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
+- Homepage: announcement bar, navbar (search, mobile menu, cart drawer), hero, categories, featured products, best sellers, promo banners, benefits, testimonials, newsletter, footer.
+- Data layer: `features/catalog/api.ts` switches between FastAPI and development seed data through `CATALOG_SOURCE`.
+- Supporting routes so no link is broken: a basic `/products` listing (category + search), a basic `/products/[slug]` page, and `/wishlist`.
+- Deferred on purpose: filters, sorting, pagination, gallery and reviews (Phase 3); checkout (Phase 5); newsletter persistence (needs the backend).
+
+### Phase 3: Product discovery & details (2026-12-11)
+- **Shared query module** (`frontend/src/features/catalog/query.ts`): URL parsing and validation, serialisation, filtering, sorting, facets, pagination and search matching. Pure functions used by the URL, the fixture source and the HTTP source.
+- **Listing** (`/products`): filters for category, brand (multi-select), min/max price and availability; sorting by recommended, newest, price ascending/descending and name; page size 4/8/12/24/48; pagination; active filter chips with Clear all; product count; mobile filter sheet. The URL is the only source of state, so every view can be shared and bookmarked.
+- **Search**: header combobox following the WAI-ARIA pattern, with debounced (200 ms) cancellable suggestions, name and brand matching, highlighted matches, arrow/Enter/Escape keys, recent searches stored on the device, and a no-results state. Search terms are also highlighted on the listing.
+- **Product page**: gallery (thumbnails and arrows appear when a product has more than one image; full-screen view), price, stock, SKU, quantity limited to stock and the per-line cap of 10, Add to cart, Buy now, wishlist, share (native share sheet or copied link), description, specifications from source data only, delivery and returns, related products (same category or brand, clearly labelled fallback), recently viewed, and schema.org JSON-LD.
+- **Cart rules**: `cartActions.add` reports added / capped / limit_reached / out_of_stock, and every add-to-cart button uses one hook (`useAddToCart`) for its notification.
+
+#### API contract the Phase 4 backend must implement
+| Endpoint | Notes |
+|---|---|
+| `GET /api/v1/products` | Query: `q`, `category`, `brand` (repeatable), `min_price`, `max_price`, `in_stock=1`, `featured=1`, `slug` (repeatable), `sort` (`featured`, `newest`, `price_asc`, `price_desc`, `name_asc`, `best_selling`), `page`, `page_size` (≤48). Returns `{items, page, pageSize, total, totalPages, facets: {brands[{value,label,count}], priceRange{min,max}\|null, inStockCount}}`. Facets are computed over q + category only. |
+| `GET /api/v1/products/{slug}` | 404 when unknown |
+| `GET /api/v1/products/{slug}/related?limit=` | Same category, then same brand |
+| `GET /api/v1/search/suggestions?q=&limit=` | Matches name or brand; `{query, products[], brands[]}` |
+| `GET /api/v1/categories` | Includes `productCount` and `startingPrice` |
+
+### Phase 4: Backend and database (2026-12-11)
+
+- **Structure.** `backend/app/{api/v1/endpoints, core, db, models, schemas, repositories, services, middleware, integrations, tests}`. Route handlers only parse input and call services. Services hold the business rules, and repositories hold all SQL.
+- **Schema.** The first Alembic migration creates: roles, users, addresses, categories, brands, products, product_images, product_specifications, inventory, carts, cart_items, wishlists, coupons, orders, order_items, payments, payment_events, reviews and newsletter_subscribers. Keys are foreign keys with explicit `ON DELETE` rules. Check constraints cover prices, quantities, ratings and discounts. Unique keys cover SKUs, slugs, cart lines, order idempotency keys, provider payment ids and webhook event keys. Money is `DECIMAL(10,2)`. All timestamps are UTC (MySQL runs at `+00:00`, and the API serialises them with `Z`). Inventory keeps `quantity` and `reserved` apart, so checkout in Phase 5 can reserve stock inside a transaction.
+- **Endpoints (`/api/v1`).** `GET /products` takes the same query parameters as the frontend URL: q, category, brand, min_price, max_price, in_stock, featured, sort, page, page_size and slug. It returns items, pagination and facets. The other endpoints are `GET /products/{slug}`, `GET /products/{slug}/related`, `GET /categories`, `GET /search/suggestions`, `POST /newsletter/subscriptions` (202, with the same reply for new and existing addresses), `GET /reviews/featured` (approved 4–5 star reviews only; first name only; empty until real reviews exist), `GET /health/live` and `GET /health/ready`. Swagger is at `/api/v1/docs`.
+- **Platform.** Settings come from the environment through pydantic-settings, and nothing secret is in code. Errors use a single shape, `{detail, code}`, and validation errors return 422 with `errors[]`. Every request gets an `X-Request-ID` and one structured log line. Responses carry security headers. CORS reads an allow-list from the environment. GZip is on. Each request runs in one database transaction, committed or rolled back in `get_db`.
+- **Seed data.** `python -m app.db.seed` loads the six development products from `app/db/seed_data/catalog.json`. It is idempotent and refuses to run when `APP_ENV=production`. No reviews or ratings are seeded.
+- **Docker.** `docker-compose.yml` runs MySQL 8.4, Redis 7.4 and the API. All ports are bound to 127.0.0.1 and services start only once dependencies are healthy. The API image runs as non-root uid 10001 and applies migrations on start.
+- **Frontend.** With `CATALOG_SOURCE=api`, the site reads only from FastAPI. The newsletter form now subscribes for real. Testimonials hide when the API has no approved reviews.
+- **Testing.** pytest runs 55 tests against a real MySQL test database, each inside a rolled-back savepoint. They cover filters, sorting, pagination, facets, validation, detail, related, suggestions, newsletter, reviews, health, error shape and headers. The migration round trip (upgrade, downgrade, upgrade) and `alembic check` are clean, and ruff is clean. The browser suites (26 Phase 3 tests and 6 Phase 2 tests) pass against the live API.
+- **Local note.** On the development machine another project uses ports 8000 and 3307, so the local `.env` sets `API_PORT=8001`.
+
