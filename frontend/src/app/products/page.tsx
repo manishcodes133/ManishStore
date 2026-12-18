@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getCategories, getProducts } from "@/features/catalog/api";
 import { ActiveFilters, activeFilterCount } from "@/features/catalog/components/listing/active-filters";
 import { CatalogNavigationProvider, PendingRegion } from "@/features/catalog/components/listing/catalog-navigation";
+import { CategoryChips } from "@/features/catalog/components/listing/category-chips";
 import { FilterPanel } from "@/features/catalog/components/listing/filter-panel";
 import { ListingToolbar } from "@/features/catalog/components/listing/listing-toolbar";
 import { Pagination } from "@/features/catalog/components/listing/pagination";
@@ -16,7 +17,7 @@ import type { ProductSort } from "@/features/catalog/types";
 
 export const metadata: Metadata = {
   title: "Shop all products",
-  description: "Browse laptops, smartphones, audio, wearables and televisions. Filter by brand, price and availability.",
+  description: "Browse laptops, phones, audio, wearables, TVs, tablets, cameras, gaming and accessories. Filter by brand, price, availability and deals.",
 };
 
 export default function ProductsPage({ searchParams }: PageProps<"/products">) {
@@ -40,11 +41,13 @@ async function Listing({ searchParams }: { searchParams: PageProps<"/products">[
 
   return (
     <CatalogNavigationProvider query={query}>
-      <header className="mb-10 max-w-3xl">
+      <header className="mb-8 max-w-3xl">
         <p className="eyebrow mb-3 text-signal-hover">Shop</p>
         <h1 className="font-display text-display-lg font-semibold text-balance">{title}</h1>
         <p className="mt-3 text-muted">{subtitle}</p>
       </header>
+
+      <CategoryChips categories={categories} />
 
       <div className="grid gap-10 lg:grid-cols-[240px_minmax(0,1fr)] xl:gap-14">
         <aside aria-label="Filters" className="hidden lg:block">

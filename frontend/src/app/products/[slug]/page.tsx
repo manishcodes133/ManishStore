@@ -8,7 +8,10 @@ import { Price } from "@/components/ui/price";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getFeaturedProducts, getProduct, getProducts, getRelatedProducts } from "@/features/catalog/api";
 import { ProductGallery } from "@/features/catalog/components/detail/product-gallery";
+import { PairsWellWith } from "@/features/catalog/components/detail/pairs-well-with";
 import { PurchasePanel } from "@/features/catalog/components/detail/purchase-panel";
+import { StickyBuyBar } from "@/features/catalog/components/detail/sticky-buy-bar";
+import { getPairings } from "@/features/catalog/pairings";
 import { RecentlyViewed, RecordView } from "@/features/catalog/components/detail/recently-viewed";
 import { ProductGrid, ProductGridSkeleton } from "@/features/catalog/components/product-grid";
 import { StockIndicator } from "@/features/catalog/components/stock-indicator";
@@ -18,8 +21,12 @@ import { formatPrice } from "@/lib/format";
 import { site } from "@/lib/site";
 
 export async function generateStaticParams() {
-  const { items } = await getProducts({ pageSize: 48 });
-  return items.map((p) => ({ slug: p.slug }));
+  // Page through the whole catalogue (the API caps a page at 48 items).
+  const first = await getProducts({ pageSize: 48 });
+  const rest = await Promise.all(
+    Array.from({ length: first.totalPages - 1 }, (_, i) => getProducts({ pageSize: 48, page: i + 2 })),
+  );
+  return [first, ...rest].flatMap((r) => r.items.map((p) => ({ slug: p.slug })));
 }
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
@@ -38,7 +45,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   if (!product) notFound();
 
   return (
-    <div className="container-page py-8 lg:py-12">
+    // Extra bottom padding on small screens keeps the footer clear of the sticky buy bar.
+    <div className="container-page pt-8 pb-28 lg:py-12">
       <ProductJsonLd product={product} />
       <RecordView slug={product.slug} />
 
@@ -66,7 +74,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
           <h1 className="mt-3 font-display text-display-md font-semibold text-balance">{product.name}</h1>
           <p className="mt-2 text-xs text-subtle">SKU {product.sku}</p>
 
-          <Price price={product.price} compareAtPrice={product.compareAtPrice} size="lg" className="mt-6" />
+          <Price price={product.price} compareAtPrice={product.compareAtPrice} size="lg" showSavings className="mt-6" />
           <StockIndicator stock={product.stock} showCount className="mt-3 text-sm" />
 
           {product.highlights.length > 0 && (
@@ -79,9 +87,10 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             </ul>
           )}
 
-          <div className="mt-8 border-t border-line pt-8">
+          <div id="purchase-panel" className="mt-8 border-t border-line pt-8">
             <PurchasePanel product={product} />
           </div>
+          {product.stock > 0 && <StickyBuyBar product={product} targetId="purchase-panel" />}
 
           <ul className="mt-8 grid gap-3 rounded-card bg-surface p-5 text-sm sm:grid-cols-1">
             <li className="flex gap-3"><Truck className="mt-0.5 size-4 shrink-0" aria-hidden /> Free delivery on orders over {formatPrice(site.freeDeliveryThreshold)}</li>
@@ -90,6 +99,12 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
           </ul>
         </div>
       </div>
+
+      {product.stock > 0 && (
+        <Suspense fallback={null}>
+          <Pairings product={product} />
+        </Suspense>
+      )}
 
       <div className="mt-16 grid gap-10 border-t border-line pt-16 lg:mt-24 lg:grid-cols-12 lg:gap-14 lg:pt-20">
         <section aria-labelledby="description-title" className="lg:col-span-7">
@@ -141,6 +156,17 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
         <RecentlyViewed excludeSlug={product.slug} />
       </div>
     </div>
+  );
+}
+
+async function Pairings({ product }: { product: Product }) {
+  const addons = await getPairings(product);
+  if (addons.length === 0) return null;
+  return (
+    <section aria-labelledby="pairings-title" className="mt-16 lg:mt-20">
+      <SectionHeading id="pairings-title" eyebrow="Complete the setup" title="Pairs well with" />
+      <PairsWellWith product={product} addons={addons} />
+    </section>
   );
 }
 

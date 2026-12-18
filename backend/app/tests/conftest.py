@@ -25,6 +25,8 @@ from app.models import Order, OrderItem, Product, Review, Role, User
 from app.models.enums import OrderStatus, ReviewStatus, RoleName
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
+# A frozen six-product catalogue, so tests do not change whenever the demo catalogue grows.
+TEST_CATALOG = Path(__file__).parent / "fixtures" / "catalog.json"
 
 
 @pytest.fixture(scope="session")
@@ -40,7 +42,7 @@ def engine() -> Iterator[Engine]:
     command.upgrade(cfg, "head")
 
     with Session(test_engine) as session:
-        seed.run(session)
+        seed.run(session, TEST_CATALOG)
 
     yield test_engine
     test_engine.dispose()

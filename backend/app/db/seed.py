@@ -107,8 +107,8 @@ def seed_coupons(session: Session) -> None:
             session.add(Coupon(**data))
 
 
-def run(session: Session) -> None:
-    data = json.loads(SEED_FILE.read_text(encoding="utf-8"))
+def run(session: Session, seed_file: Path = SEED_FILE) -> None:
+    data = json.loads(seed_file.read_text(encoding="utf-8"))
     seed_roles(session)
     seed_catalog(session, data)
     seed_coupons(session)

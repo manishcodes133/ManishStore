@@ -41,6 +41,7 @@ class ListQuery:
     min_price: Decimal | None = None
     max_price: Decimal | None = None
     in_stock: bool = False
+    on_sale: bool = False
     featured: bool = False
     slugs: tuple[str, ...] = ()
     sort: ProductSort = ProductSort.FEATURED
@@ -58,6 +59,7 @@ class ListQuery:
             min_price=low,
             max_price=high,
             in_stock=self.in_stock,
+            on_sale=self.on_sale,
             featured=self.featured,
             slugs=tuple(dict.fromkeys(self.slugs)),
         )
@@ -97,7 +99,7 @@ class CatalogService:
     def list_products(self, query: ListQuery) -> ProductListOut:
         filters = query.filters()
         items, total = self.products.list_page(filters, query.sort, query.page, query.page_size)
-        brand_counts, price_range, in_stock_count = self.products.facets(filters)
+        brand_counts, price_range, in_stock_count, on_sale_count = self.products.facets(filters)
         return ProductListOut(
             items=self._with_ratings(items),
             page=query.page,
@@ -108,6 +110,7 @@ class CatalogService:
                 brands=[FacetOption(value=name, label=name, count=count) for name, count in brand_counts],
                 price_range=PriceRange(min=price_range[0], max=price_range[1]) if price_range else None,
                 in_stock_count=in_stock_count,
+                on_sale_count=on_sale_count,
             ),
         )
 

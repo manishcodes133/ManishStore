@@ -64,6 +64,8 @@ export interface ProductQuery {
   minPrice?: number;
   maxPrice?: number;
   inStock?: boolean;
+  /** Only products marked down from a compare-at price. */
+  onSale?: boolean;
   featured?: boolean;
   sort?: ProductSort;
   page?: number;
@@ -92,6 +94,7 @@ export interface ProductFacets {
   brands: FacetOption[];
   priceRange: { min: number; max: number } | null;
   inStockCount: number;
+  onSaleCount: number;
 }
 
 export type ProductListResponse = Paginated<Product> & { facets: ProductFacets };

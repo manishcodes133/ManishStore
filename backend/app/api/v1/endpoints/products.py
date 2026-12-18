@@ -24,6 +24,7 @@ def list_products(
     min_price: Annotated[Decimal | None, Query(ge=0, max_digits=10, decimal_places=2)] = None,
     max_price: Annotated[Decimal | None, Query(ge=0, max_digits=10, decimal_places=2)] = None,
     in_stock: Annotated[bool, Query(description="Only products with available stock")] = False,
+    on_sale: Annotated[bool, Query(description="Only products marked down from a compare-at price")] = False,
     featured: Annotated[bool, Query()] = False,
     slug: Annotated[list[str], Query(max_length=48, description="Restrict to these slugs (e.g. recently viewed)")] = [],  # noqa: B006
     sort: Annotated[ProductSort, Query()] = ProductSort.FEATURED,
@@ -38,6 +39,7 @@ def list_products(
             min_price=min_price,
             max_price=max_price,
             in_stock=in_stock,
+            on_sale=on_sale,
             featured=featured,
             slugs=tuple(s[:120] for s in slug),
             sort=sort,

@@ -1,0 +1,5 @@
+extend = "../../backend/pyproject.toml"
+
+[lint]
+# Product data and SVG markup read best one record per line.
+extend-ignore = ["E501"]

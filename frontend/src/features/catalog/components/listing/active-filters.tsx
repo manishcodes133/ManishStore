@@ -27,6 +27,7 @@ export function ActiveFilters({ query, categories }: { query: ProductQuery; cate
     chips.push({ label, href: productsHref(updateQuery(query, { minPrice: undefined, maxPrice: undefined })) });
   }
   if (query.inStock) chips.push({ label: "In stock", href: productsHref(updateQuery(query, { inStock: undefined })) });
+  if (query.onSale) chips.push({ label: "On sale", href: productsHref(updateQuery(query, { onSale: undefined })) });
 
   if (chips.length === 0) return null;
 
@@ -59,6 +60,7 @@ export function activeFilterCount(query: ProductQuery): number {
     (query.category ? 1 : 0) +
     (query.brands?.length ?? 0) +
     (query.minPrice !== undefined || query.maxPrice !== undefined ? 1 : 0) +
-    (query.inStock ? 1 : 0)
+    (query.inStock ? 1 : 0) +
+    (query.onSale ? 1 : 0)
   );
 }

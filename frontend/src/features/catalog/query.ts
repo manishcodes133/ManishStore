@@ -29,6 +29,7 @@ function all(params: RawParams, key: string): string[] {
 }
 
 const first = (params: RawParams, key: string) => all(params, key)[0];
+const flag = (params: RawParams, key: string) => first(params, key) === "1" || first(params, key) === "true" || undefined;
 
 function positiveInt(value: string | undefined): number | undefined {
   if (!value || !/^\d{1,9}$/.test(value)) return undefined;
@@ -62,7 +63,8 @@ export function parseProductQuery(params: RawParams): ProductQuery {
     brands: brands.length ? brands : undefined,
     minPrice,
     maxPrice,
-    inStock: first(params, "in_stock") === "1" || first(params, "in_stock") === "true" || undefined,
+    inStock: flag(params, "in_stock"),
+    onSale: flag(params, "on_sale"),
     sort: sortValue && SORTS.has(sortValue) ? sortValue : undefined,
     page: positiveInt(first(params, "page")),
     pageSize: sizeValue && (PAGE_SIZE_OPTIONS as readonly number[]).includes(sizeValue) ? sizeValue : undefined,
@@ -78,6 +80,7 @@ export function toSearchParams(query: ProductQuery): URLSearchParams {
   if (query.minPrice !== undefined) params.set("min_price", String(query.minPrice));
   if (query.maxPrice !== undefined) params.set("max_price", String(query.maxPrice));
   if (query.inStock) params.set("in_stock", "1");
+  if (query.onSale) params.set("on_sale", "1");
   if (query.featured) params.set("featured", "1");
   if (query.sort && query.sort !== "featured") params.set("sort", query.sort);
   if (query.page && query.page > 1) params.set("page", String(query.page));
@@ -101,7 +104,7 @@ export function updateQuery(query: ProductQuery, changes: Partial<ProductQuery>)
 }
 
 export function hasActiveFilters(query: ProductQuery): boolean {
-  return Boolean(query.q || query.category || query.brands?.length || query.minPrice !== undefined || query.maxPrice !== undefined || query.inStock);
+  return Boolean(query.q || query.category || query.brands?.length || query.minPrice !== undefined || query.maxPrice !== undefined || query.inStock || query.onSale);
 }
 
 export function matchesSearch(product: Product, terms: string[], fields: "all" | "name_brand" = "all"): boolean {
@@ -128,9 +131,12 @@ export function applyFilters(products: Product[], query: ProductQuery): Product[
       (!brands?.length || brands.includes(p.brand.toLowerCase())) &&
       (query.minPrice === undefined || p.price >= query.minPrice) &&
       (query.maxPrice === undefined || p.price <= query.maxPrice) &&
-      (!query.inStock || p.stock > 0),
+      (!query.inStock || p.stock > 0) &&
+      (!query.onSale || isOnSale(p)),
   );
 }
+
+export const isOnSale = (p: Pick<Product, "price" | "compareAtPrice">) => p.compareAtPrice !== null && p.compareAtPrice > p.price;
 
 export function applySort(products: Product[], sort: ProductSort = "featured"): Product[] {
   const sorted = [...products];
@@ -161,6 +167,7 @@ export function computeFacets(products: Product[], query: ProductQuery): Product
     brands,
     priceRange: prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null,
     inStockCount: scope.filter((p) => p.stock > 0).length,
+    onSaleCount: scope.filter(isOnSale).length,
   };
 }
 

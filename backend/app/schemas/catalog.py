@@ -69,6 +69,7 @@ class ProductFacets(ApiModel):
     brands: list[FacetOption]
     price_range: PriceRange | None
     in_stock_count: int
+    on_sale_count: int
 
 
 class ProductListOut(Page[ProductOut]):

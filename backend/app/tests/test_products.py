@@ -25,6 +25,7 @@ def test_default_listing_returns_all_active_products_with_facets(client):
     }
     assert body["facets"]["priceRange"] == {"min": 12749.0, "max": 84999.0}
     assert body["facets"]["inStockCount"] == 6
+    assert body["facets"]["onSaleCount"] == 0
 
 
 def test_product_shape_matches_frontend_contract(client):
@@ -116,6 +117,16 @@ def test_in_stock_excludes_fully_reserved_products(client, db, product):
     assert "Television" not in names_from(body) and body["total"] == 5
     assert body["facets"]["inStockCount"] == 5
     assert client.get(f"{URL}/samsung-television").json()["stock"] == 0
+
+
+def test_on_sale_returns_only_marked_down_products(client, db, product):
+    product("soundbeats-speakers").compare_at_price = Decimal("14999.00")
+    db.flush()
+    body = client.get(URL, params={"on_sale": 1}).json()
+    assert names_from(body) == ["Speakers"] and body["total"] == 1
+    assert body["facets"]["onSaleCount"] == 1
+    # The facet counts the scope, ignoring the on_sale filter itself.
+    assert client.get(URL, params={"category": "tv-video"}).json()["facets"]["onSaleCount"] == 0
 
 
 def names_from(body) -> list[str]:

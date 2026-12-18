@@ -150,6 +150,7 @@ export function FilterPanel({ facets, categories }: FilterPanelProps) {
 
       <FilterGroup title="Availability">
         <CheckRow label="In stock only" count={facets.inStockCount} checked={Boolean(query.inStock)} onChange={(on) => navigate(updateQuery(query, { inStock: on || undefined }))} />
+        <CheckRow label="On sale" count={facets.onSaleCount} checked={Boolean(query.onSale)} onChange={(on) => navigate(updateQuery(query, { onSale: on || undefined }))} />
       </FilterGroup>
     </div>
   );

@@ -20,11 +20,13 @@ class ProductFilters:
     min_price: Decimal | None = None
     max_price: Decimal | None = None
     in_stock: bool = False
+    on_sale: bool = False
     featured: bool = False
     slugs: tuple[str, ...] = field(default_factory=tuple)
 
 
 AVAILABLE = Inventory.quantity - Inventory.reserved
+ON_SALE = Product.compare_at_price > Product.price
 
 
 def _base() -> Select:
@@ -66,6 +68,8 @@ def _refinements(f: ProductFilters) -> list[ColumnElement[bool]]:
         conditions.append(Product.price <= f.max_price)
     if f.in_stock:
         conditions.append(AVAILABLE > 0)
+    if f.on_sale:
+        conditions.append(ON_SALE)
     return conditions
 
 
@@ -105,20 +109,25 @@ class ProductRepository:
         items = self.session.scalars(stmt.limit(page_size).offset((page - 1) * page_size)).unique().all()
         return list(items), total
 
-    def facets(self, f: ProductFilters) -> tuple[list[tuple[str, int]], tuple[Decimal, Decimal] | None, int]:
+    def facets(self, f: ProductFilters) -> tuple[list[tuple[str, int]], tuple[Decimal, Decimal] | None, int, int]:
         scoped = _base().where(*_scope(f)).with_only_columns(Product.id).subquery()
         in_scope = Product.id.in_(select(scoped.c.id))
 
         brand_rows = self.session.execute(
             select(Brand.name, func.count(Product.id)).join(Product.brand).where(in_scope).group_by(Brand.name).order_by(Brand.name)
         ).all()
-        low, high, in_stock = self.session.execute(
-            select(func.min(Product.price), func.max(Product.price), func.sum(case((AVAILABLE > 0, 1), else_=0)))
+        low, high, in_stock, on_sale = self.session.execute(
+            select(
+                func.min(Product.price),
+                func.max(Product.price),
+                func.sum(case((AVAILABLE > 0, 1), else_=0)),
+                func.sum(case((ON_SALE, 1), else_=0)),
+            )
             .join(Product.inventory)
             .where(in_scope)
         ).one()
         price_range = (low, high) if low is not None else None
-        return [(name, count) for name, count in brand_rows], price_range, int(in_stock or 0)
+        return [(name, count) for name, count in brand_rows], price_range, int(in_stock or 0), int(on_sale or 0)
 
     def get_by_slug(self, slug: str) -> Product | None:
         return self.session.scalars(_base().where(Product.slug == slug)).unique().one_or_none()
