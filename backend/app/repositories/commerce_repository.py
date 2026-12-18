@@ -103,6 +103,31 @@ class OrderRepository:
         )
         return result.rowcount == 1
 
+    def consume_reserved(self, product_id: int, quantity: int) -> bool:
+        """Turns held units into sold ones (payment received): both on-hand and held counts drop."""
+        result = self.session.execute(
+            update(Inventory)
+            .where(Inventory.product_id == product_id, Inventory.reserved >= quantity, Inventory.quantity >= quantity)
+            .values(quantity=Inventory.quantity - quantity, reserved=Inventory.reserved - quantity)
+            .execution_options(synchronize_session="fetch")
+        )
+        return result.rowcount == 1
+
+    def restock(self, product_id: int, quantity: int) -> None:
+        """Puts sold units back on hand (an order refunded before it shipped)."""
+        self.session.execute(
+            update(Inventory)
+            .where(Inventory.product_id == product_id)
+            .values(quantity=Inventory.quantity + quantity)
+            .execution_options(synchronize_session="fetch")
+        )
+
+    def get_by_number(self, order_number: str, *, for_update: bool = False) -> Order | None:
+        stmt = self._query().where(Order.order_number == order_number)
+        if for_update:
+            stmt = stmt.with_for_update().execution_options(populate_existing=True)
+        return self.session.scalar(stmt)
+
     def release_stock(self, product_id: int, quantity: int) -> None:
         self.session.execute(
             update(Inventory)

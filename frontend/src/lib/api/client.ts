@@ -43,6 +43,8 @@ function fieldErrors(payload: unknown): Record<string, string> {
  */
 export async function apiRequest<T>(path: string, options: RequestOptions): Promise<T> {
   const { baseUrl, query, body, timeoutMs = 8000, headers, ...init } = options;
+  // FormData (file uploads) is sent as-is: the browser sets the multipart Content-Type and boundary itself.
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
 
   let response: Response;
   try {
@@ -51,10 +53,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions): Prom
       credentials: "include",
       headers: {
         Accept: "application/json",
-        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(body !== undefined && !isForm ? { "Content-Type": "application/json" } : {}),
         ...headers,
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (cause) {

@@ -26,3 +26,6 @@ npm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Uploaded images when the API runs outside Docker
+backend/media/

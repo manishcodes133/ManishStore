@@ -16,7 +16,8 @@ COPY app ./app
 COPY docker-entrypoint.sh .
 
 # Run as an unprivileged user.
-RUN useradd --create-home --uid 10001 appuser && chmod +x docker-entrypoint.sh
+# /app/media holds uploaded images (a named volume in docker-compose); it must belong to the app user.
+RUN useradd --create-home --uid 10001 appuser && chmod +x docker-entrypoint.sh && mkdir -p /app/media && chown appuser /app/media
 USER appuser
 
 EXPOSE 8000

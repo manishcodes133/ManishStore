@@ -1,8 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Inter_Tight } from "next/font/google";
-import { AnnouncementBar } from "@/components/layout/announcement-bar";
-import { Footer } from "@/components/layout/footer";
-import { Navbar } from "@/components/layout/navbar";
 import { AppProviders } from "@/components/providers/app-providers";
 import { publicConfig } from "@/lib/config";
 import { site } from "@/lib/site";
@@ -38,12 +35,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main" className="sr-only z-[70] rounded-pill bg-contrast px-4 py-2 text-sm text-on-contrast focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
           Skip to content
         </a>
-        <AppProviders>
-          <AnnouncementBar />
-          <Navbar />
-          <main id="main" className="flex-1">{children}</main>
-          <Footer />
-        </AppProviders>
+        {/* The storefront chrome lives in app/(shop)/layout.tsx and the admin chrome in app/admin/layout.tsx. */}
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

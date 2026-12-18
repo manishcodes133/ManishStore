@@ -48,6 +48,13 @@ class AuthSessionRepository:
             .values(revoked_at=now, revoked_reason=reason)
         )
 
+    def revoke_all_for_user(self, user_id: int, reason: str, now: datetime) -> None:
+        self.session.execute(
+            update(AuthSession)
+            .where(AuthSession.user_id == user_id, AuthSession.revoked_at.is_(None))
+            .values(revoked_at=now, revoked_reason=reason)
+        )
+
     def family_is_active(self, family_id: str, user_id: int, now: datetime) -> bool:
         return bool(
             self.session.scalar(

@@ -46,8 +46,11 @@ services:
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       REDIS_URL: redis://redis:6379/0
+      MEDIA_DIR: /app/media
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - media-data:/app/media
     depends_on:
       mysql:
         condition: service_healthy
@@ -62,3 +65,4 @@ services:
 volumes:
   mysql-data:
   redis-data:
+  media-data:

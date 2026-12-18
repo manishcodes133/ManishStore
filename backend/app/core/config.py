@@ -52,6 +52,13 @@ class Settings(BaseSettings):
     free_shipping_threshold: Decimal = Decimal("999.00")
     shipping_fee: Decimal = Decimal("99.00")
 
+    # --- Admin uploads ---
+    # Where uploaded product images are written, and the public URL they are served from
+    # (FastAPI serves media_dir at {api_prefix}/media). Set MEDIA_BASE_URL to the API's public origin.
+    media_dir: str = "media"
+    media_base_url: str = "http://localhost:8000/api/v1/media"
+    max_upload_bytes: int = Field(default=5 * 1024 * 1024, ge=1024)
+
     @field_validator("jwt_secret")
     @classmethod
     def _jwt_secret_strength(cls, value: SecretStr) -> SecretStr:

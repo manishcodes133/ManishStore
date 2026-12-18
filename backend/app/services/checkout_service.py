@@ -166,6 +166,19 @@ def _address_snapshot(a: AddressIn) -> dict:
     }
 
 
+def cancel_unpaid(orders: OrderRepository, coupons: CouponRepository, order: Order) -> None:
+    """Cancels a PENDING_PAYMENT order (the caller has locked it): releases its held stock and its coupon use."""
+    product_ids = sorted({i.product_id for i in order.items if i.product_id is not None})
+    orders.lock_inventory(product_ids)  # same lock order as checkout
+    for item in order.items:
+        if item.product_id is not None:
+            orders.release_stock(item.product_id, item.quantity)
+    if order.coupon_id is not None:
+        coupons.release_use(order.coupon_id)
+    order.status = OrderStatus.CANCELLED
+    order.cancelled_at = utcnow()
+
+
 class CheckoutService:
     def __init__(self, session: Session):
         self.session = session
@@ -332,14 +345,6 @@ class CheckoutService:
         if order.status is not OrderStatus.PENDING_PAYMENT:
             raise ConflictError("Only orders awaiting payment can be cancelled here.", code="order_not_cancellable")
 
-        product_ids = sorted({i.product_id for i in order.items if i.product_id is not None})
-        self.orders.lock_inventory(product_ids)  # same lock order as checkout
-        for item in order.items:
-            if item.product_id is not None:
-                self.orders.release_stock(item.product_id, item.quantity)
-        if order.coupon_id is not None:
-            self.coupons.release_use(order.coupon_id)
-        order.status = OrderStatus.CANCELLED
-        order.cancelled_at = utcnow()
+        cancel_unpaid(self.orders, self.coupons, order)
         self.session.flush()
         return to_order_out(order)
