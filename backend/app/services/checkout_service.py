@@ -338,7 +338,7 @@ class CheckoutService:
         order = self.orders.get_for_user(order_number, user.id, for_update=True)
         if order is None:
             raise NotFoundError("Order not found.", code="order_not_found")
-        if order.status is not OrderStatus.PENDING_PAYMENT:
+        if order.status not in (OrderStatus.PENDING_PAYMENT, OrderStatus.PAYMENT_FAILED):
             raise ConflictError("Only orders awaiting payment can be cancelled here.", code="order_not_cancellable")
 
         cancel_unpaid(self.orders, self.coupons, order)

@@ -101,3 +101,18 @@ export const statusLabel: Record<OrderStatus, { label: string; tone: "neutral" |
 
 const dateFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 export const formatDate = (iso: string) => dateFormat.format(new Date(iso));
+
+export interface PaymentStart {
+  orderNumber: string;
+  amount: number;
+  paymentSessionId: string;
+  /** Open Cashfree's checkout in the same mode the session was created in. */
+  environment: "sandbox" | "production";
+}
+
+export const paymentApi = {
+  /** Each call starts a new attempt, so a failed one can be retried. */
+  start: (orderNumber: string) => storeApi<PaymentStart>(`/orders/${encodeURIComponent(orderNumber)}/payment`, { method: "POST" }),
+  /** Asks Cashfree directly about open payments; used when the customer comes back from the payment page. */
+  sync: (orderNumber: string) => storeApi<Order>(`/orders/${encodeURIComponent(orderNumber)}/payment/sync`, { method: "POST" }),
+};

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { CheckCircle2, ChevronRight, Package } from "lucide-react";
+import { CheckCircle2, ChevronRight, CreditCard, Package } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/providers/toast-provider";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cartActions } from "@/features/cart/store";
 import { isApiError } from "@/lib/api/errors";
 import { formatPrice } from "@/lib/format";
-import { checkoutApi, formatDate, statusLabel, type Order, type OrderSummary } from "./api";
+import { checkoutApi, formatDate, paymentApi, statusLabel, type Order, type OrderSummary } from "./api";
+import { openCashfreeCheckout } from "./cashfree";
 import { useRequireUser } from "./use-require-user";
 
 function StatusBadge({ status }: { status: Order["status"] }) {
@@ -82,12 +83,15 @@ export function OrdersList() {
 export function OrderDetail() {
   const { user } = useRequireUser();
   const { orderNumber } = useParams<{ orderNumber: string }>();
-  const justPlaced = useSearchParams().get("placed") === "1";
+  const searchParams = useSearchParams();
+  const justPlaced = searchParams.get("placed") === "1";
+  const returningFromPayment = searchParams.get("payment") === "return";
   const toast = useToast();
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState<"not_found" | "failed" | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [paying, setPaying] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -100,6 +104,36 @@ export function OrderDetail() {
       cancelled = true;
     };
   }, [user, orderNumber]);
+
+  // Back from Cashfree: ask Cashfree directly, so the order is right even if the webhook is late.
+  useEffect(() => {
+    if (!user || !returningFromPayment) return;
+    let cancelled = false;
+    paymentApi.sync(orderNumber).then(
+      (o) => {
+        if (cancelled) return;
+        setOrder(o);
+        if (o.status === "paid") toast({ tone: "success", title: "Payment received", description: "Thank you, your order is confirmed." });
+      },
+      () => !cancelled && toast({ tone: "info", title: "Payment status pending", description: "We'll update this order as soon as Cashfree confirms it." }),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [user, orderNumber, returningFromPayment, toast]);
+
+  const payable = order?.status === "pending_payment" || order?.status === "payment_failed";
+
+  async function pay() {
+    setPaying(true);
+    try {
+      await openCashfreeCheckout(await paymentApi.start(orderNumber));
+      // The browser is now on Cashfree's page; it returns here when the customer is done.
+    } catch (e) {
+      setPaying(false);
+      toast({ tone: "error", title: "Couldn't start the payment", description: isApiError(e) || e instanceof Error ? e.message : "Please try again." });
+    }
+  }
 
   async function cancel() {
     setCancelling(true);
@@ -133,8 +167,17 @@ export function OrderDetail() {
           <div>
             <p className="font-display text-lg font-semibold">Thank you, your order is placed</p>
             <p className="mt-1 text-sm text-muted">
-              We&apos;ve reserved your items. Online payment is coming in the next update; we&apos;ll keep this order ready until then.
+              We&apos;ve reserved your items. Pay now to confirm the order.
             </p>
+          </div>
+        </div>
+      )}
+
+      {order.status === "payment_failed" && (
+        <div role="alert" className="flex gap-4 rounded-card border border-danger/25 bg-danger-soft p-6">
+          <div>
+            <p className="font-display text-lg font-semibold">Your payment didn&apos;t go through</p>
+            <p className="mt-1 text-sm text-muted">Try again, or cancel the order to release the items.</p>
           </div>
         </div>
       )}
@@ -148,22 +191,28 @@ export function OrderDetail() {
           <p className="mt-2 text-sm text-muted">Placed {formatDate(order.createdAt)}</p>
           {order.cancelledAt && <p className="text-sm text-muted">Cancelled {formatDate(order.cancelledAt)}</p>}
         </div>
-        {order.status === "pending_payment" &&
-          (confirmCancel ? (
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted">Cancel this order?</span>
-              <Button size="sm" variant="secondary" onClick={() => setConfirmCancel(false)} disabled={cancelling}>
-                Keep it
-              </Button>
-              <Button size="sm" className="bg-danger text-white hover:bg-danger/90" onClick={cancel} disabled={cancelling} aria-busy={cancelling}>
-                {cancelling ? "Cancelling…" : "Yes, cancel"}
-              </Button>
-            </div>
-          ) : (
-            <Button size="sm" variant="secondary" onClick={() => setConfirmCancel(true)}>
-              Cancel order
+        {payable && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={pay} disabled={paying} aria-busy={paying}>
+              <CreditCard className="size-4" aria-hidden /> {paying ? "Opening payment…" : "Pay now"}
             </Button>
-          ))}
+            {confirmCancel ? (
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted">Cancel this order?</span>
+                <Button size="sm" variant="secondary" onClick={() => setConfirmCancel(false)} disabled={cancelling}>
+                  Keep it
+                </Button>
+                <Button size="sm" className="bg-danger text-white hover:bg-danger/90" onClick={cancel} disabled={cancelling} aria-busy={cancelling}>
+                  {cancelling ? "Cancelling…" : "Yes, cancel"}
+                </Button>
+              </div>
+            ) : (
+              <Button size="sm" variant="secondary" onClick={() => setConfirmCancel(true)}>
+                Cancel order
+              </Button>
+          )}
+          </div>
+        )}
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">

@@ -52,6 +52,16 @@ class Settings(BaseSettings):
     free_shipping_threshold: Decimal = Decimal("999.00")
     shipping_fee: Decimal = Decimal("99.00")
 
+    # --- Payments (Cashfree). With no app id or secret key, payments are off and paying returns 503. ---
+    cashfree_env: Literal["sandbox", "production"] = "sandbox"
+    cashfree_app_id: str = ""
+    cashfree_secret_key: SecretStr = SecretStr("")
+    cashfree_api_version: str = "2023-08-01"
+    # Where Cashfree sends the customer back to (the storefront), and where it posts webhooks.
+    # The webhook URL must be reachable from the internet; localhost works only for the sync endpoint.
+    site_url: str = "http://localhost:3001"
+    public_api_url: str = "http://localhost:8001"
+
     # --- Admin uploads ---
     # Where uploaded product images are written, and the public URL they are served from
     # (FastAPI serves media_dir at {api_prefix}/media). Set MEDIA_BASE_URL to the API's public origin.
@@ -65,6 +75,14 @@ class Settings(BaseSettings):
         if len(value.get_secret_value()) < 32:
             raise ValueError("JWT_SECRET must be set to at least 32 characters.")
         return value
+
+    @property
+    def cashfree_base_url(self) -> str:
+        return "https://api.cashfree.com/pg" if self.cashfree_env == "production" else "https://sandbox.cashfree.com/pg"
+
+    @property
+    def payments_configured(self) -> bool:
+        return bool(self.cashfree_app_id and self.cashfree_secret_key.get_secret_value())
 
     @property
     def secure_cookies(self) -> bool:
