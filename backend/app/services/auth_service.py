@@ -112,6 +112,10 @@ class AuthService:
             refresh_expires_at=expires_at,
         )
 
+    def start_session(self, user: User, user_agent: str | None) -> IssuedSession:
+        """A new sign-in for this user, e.g. right after a password change."""
+        return self._start(user, user_agent)
+
     def refresh(self, refresh_token: str, user_agent: str | None) -> IssuedSession:
         now = utcnow()
         row = self.sessions.get_by_hash_for_update(token_digest(refresh_token))

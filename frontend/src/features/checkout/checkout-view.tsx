@@ -8,49 +8,15 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { FormAlert, TextField, inputClasses } from "@/components/ui/field";
+import { FormAlert, inputClasses } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cartActions, openCart } from "@/features/cart/store";
 import { isApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
 import { formatPrice } from "@/lib/format";
 import { checkoutApi, type AddressInput, type Quote, type SavedAddress } from "./api";
+import { AddressFields, readAddress, validateAddress, type FieldErrors } from "./address-fields";
 import { useRequireUser } from "./use-require-user";
-
-const PHONE = /^(\+91)?[6-9][0-9]{9}$/;
-const PIN = /^[1-9][0-9]{5}$/;
-const STATES = [
-  "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand",
-  "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan",
-  "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal", "Andaman and Nicobar Islands", "Chandigarh",
-  "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry",
-];
-
-type FieldErrors = Partial<Record<keyof AddressInput, string>>;
-
-function readAddress(data: FormData): AddressInput {
-  const get = (name: string) => String(data.get(name) ?? "").trim();
-  return {
-    fullName: get("fullName"),
-    phone: get("phone").replace(/[\s-]/g, ""),
-    line1: get("line1"),
-    line2: get("line2") || undefined,
-    city: get("city"),
-    state: get("state"),
-    postalCode: get("postalCode"),
-  };
-}
-
-function validateAddress(a: AddressInput): FieldErrors {
-  const errors: FieldErrors = {};
-  if (!a.fullName) errors.fullName = "Enter the recipient's name.";
-  if (!PHONE.test(a.phone)) errors.phone = "Enter a 10-digit Indian mobile number.";
-  if (!a.line1) errors.line1 = "Enter the house number and street.";
-  if (!a.city) errors.city = "Enter the city.";
-  if (!a.state) errors.state = "Enter the state.";
-  if (!PIN.test(a.postalCode)) errors.postalCode = "Enter a 6-digit PIN code.";
-  return errors;
-}
 
 export function CheckoutView() {
   const session = useRequireUser();
@@ -191,18 +157,18 @@ export function CheckoutView() {
           <h2 id="address-title" className="font-display text-lg font-semibold">Delivery address</h2>
           <p className="mt-1 text-sm text-muted">We deliver across India.</p>
           <div key={address?.id ?? "new"} className="mt-6 grid gap-5 sm:grid-cols-2">
-            <TextField label="Full name" name="fullName" autoComplete="name" maxLength={120} defaultValue={address?.fullName ?? user.fullName} error={errors.fullName} />
-            <TextField label="Mobile number" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" maxLength={14} placeholder="98765 43210" defaultValue={address?.phone ?? user.phone ?? ""} error={errors.phone} />
-            <TextField className="sm:col-span-2" label="House, building, street" name="line1" autoComplete="address-line1" maxLength={200} defaultValue={address?.line1} error={errors.line1} />
-            <TextField className="sm:col-span-2" label="Area, landmark" aside="Optional" name="line2" autoComplete="address-line2" maxLength={200} defaultValue={address?.line2 ?? ""} error={errors.line2} />
-            <TextField label="City" name="city" autoComplete="address-level2" maxLength={100} defaultValue={address?.city} error={errors.city} />
-            <TextField label="State" name="state" autoComplete="address-level1" maxLength={100} list="indian-states" defaultValue={address?.state} error={errors.state} />
-            <TextField label="PIN code" name="postalCode" inputMode="numeric" autoComplete="postal-code" maxLength={6} defaultValue={address?.postalCode} error={errors.postalCode} />
-            <datalist id="indian-states">
-              {STATES.map((s) => (
-                <option key={s} value={s} />
-              ))}
-            </datalist>
+          <AddressFields
+            values={{
+              fullName: address?.fullName ?? user.fullName,
+              phone: address?.phone ?? user.phone ?? "",
+              line1: address?.line1,
+              line2: address?.line2 ?? "",
+              city: address?.city,
+              state: address?.state,
+              postalCode: address?.postalCode,
+            }}
+            errors={errors}
+          />
             <label className="flex items-center gap-2.5 self-end pb-3 text-sm sm:col-span-1">
               <input type="checkbox" name="saveAddress" defaultChecked className="size-4 accent-[var(--color-contrast)]" />
               Save for next time

@@ -39,6 +39,7 @@ class Product(TimestampMixin, Base):
         # Listing filters: active products by category, sorted/filtered by price.
         Index("ix_products_active_category_price", "is_active", "category_id", "price"),
         Index("ix_products_active_created", "is_active", "created_at"),
+        Index("ix_products_active_featured", "is_active", "is_featured", "id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

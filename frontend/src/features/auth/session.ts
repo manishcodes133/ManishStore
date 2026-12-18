@@ -31,6 +31,11 @@ export function onUserChange(listener: (user: SessionUser | null) => void) {
 onSignedOut(() => setState({ status: "ready", user: null }));
 onRefreshed((user) => setState({ status: "ready", user }));
 
+/** Shows an account change (e.g. a new name) straight away, without another session request. */
+export function updateSessionUser(user: SessionUser) {
+  setState({ status: "ready", user });
+}
+
 let started: Promise<void> | null = null;
 
 /** Loads the session once per page load (restoring it with the refresh cookie when the access token has lapsed). */

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { LayoutDashboard, LogOut, Package, User } from "lucide-react";
+import { LayoutDashboard, LogOut, Package, User, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/providers/toast-provider";
 import { IconButton } from "@/components/ui/button";
@@ -76,6 +76,9 @@ export function AccountMenu() {
                 <LayoutDashboard className="size-4 text-muted" aria-hidden /> Admin dashboard
               </Link>
             )}
+            <Link role="menuitem" href="/account" onClick={close} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm hover:bg-sunken">
+              <UserRound className="size-4 text-muted" aria-hidden /> Your account
+            </Link>
             <Link role="menuitem" href="/orders" onClick={close} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm hover:bg-sunken">
               <Package className="size-4 text-muted" aria-hidden /> Your orders
             </Link>

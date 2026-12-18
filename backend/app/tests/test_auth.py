@@ -32,10 +32,11 @@ def test_register_signs_in_and_normalises(client, db, register):
     assert session["user"]["email"] == "new.shopper@example.com"
 
 
-def test_register_rejects_duplicates_and_weak_input(client, register):
+def test_register_rejects_duplicates_and_weak_input(client, register, fake_redis):
     register(email="dup@example.com")
     again = client.post(f"{API}/auth/register", json={"email": "DUP@example.com", "password": PASSWORD, "fullName": "X"})
     assert again.status_code == 409 and again.json()["code"] == "email_taken"
+    fake_redis.values.clear()  # this test makes many sign-up attempts; the sign-up rate limit has its own test
     for bad in (
         {"email": "a@example.com", "password": "short", "fullName": "X"},
         {"email": "a@example.com", "password": " " * 12, "fullName": "X"},

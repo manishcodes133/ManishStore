@@ -1,9 +1,11 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Header, Path, Response, status
+from fastapi import APIRouter, Depends, Header, Path, Response, status
 
 from app.api.deps import CsrfProtected, CurrentUser, DbSession
-from app.schemas.commerce import AddressOut, CheckoutIn, OrderOut, OrderSummaryOut, QuoteIn, QuoteOut
+from app.integrations.cache import invalidate_catalog
+from app.integrations.rate_limit import rate_limit
+from app.schemas.commerce import CheckoutIn, OrderOut, OrderSummaryOut, QuoteIn, QuoteOut
 from app.schemas.common import ErrorResponse
 from app.services.checkout_service import CheckoutService
 
@@ -40,17 +42,15 @@ def quote(payload: QuoteIn, user: CurrentUser, db: DbSession) -> QuoteOut:
         422: {"model": ErrorResponse},
     },
     summary="Turn the cart into an order awaiting payment, reserving its stock",
+    dependencies=[Depends(rate_limit("checkout", limit=20, window_seconds=60))],
 )
 def checkout(payload: CheckoutIn, idempotency_key: IdempotencyKey, user: CurrentUser, response: Response, db: DbSession) -> OrderOut:
     order, created = CheckoutService(db).checkout(user, payload, idempotency_key)
-    if not created:
+    if created:
+        invalidate_catalog()  # reserved stock changes what the storefront shows as available
+    else:
         response.status_code = status.HTTP_200_OK
     return order
-
-
-@router.get("/account/addresses", response_model=list[AddressOut], summary="Saved addresses, default first")
-def addresses(user: CurrentUser, db: DbSession) -> list[AddressOut]:
-    return CheckoutService(db).addresses_for(user)
 
 
 @router.get("/orders", response_model=list[OrderSummaryOut], summary="The signed-in user's orders, newest first")
@@ -70,4 +70,6 @@ def get_order(order_number: OrderNumber, user: CurrentUser, db: DbSession) -> Or
     summary="Cancel an order that is still awaiting payment",
 )
 def cancel_order(order_number: OrderNumber, user: CurrentUser, db: DbSession) -> OrderOut:
-    return CheckoutService(db).cancel_order(user, order_number)
+    order = CheckoutService(db).cancel_order(user, order_number)
+    invalidate_catalog()  # released stock
+    return order

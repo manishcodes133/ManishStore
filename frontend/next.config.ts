@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
           },
         ]
       : [],
+    // Smaller files for browsers that support them; the original WebP stays as the fallback.
+    formats: ["image/avif", "image/webp"],
     // Next refuses to fetch images from loopback addresses; allow it in development, where the API runs on localhost.
     dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
   },

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, Path, Query, UploadFile, status
 
 from app.api.deps import AdminUser, DbSession, admin_user, csrf_protect
 from app.core.config import get_settings
+from app.integrations.cache import invalidate_catalog
 from app.repositories.admin_repository import ProductSortKey, ProductStatusFilter, StockFilter
 from app.schemas.admin import (
     AdminCategoryOut,
@@ -74,7 +75,9 @@ def list_products(
 
 @router.post("/products", response_model=AdminProductOut, status_code=status.HTTP_201_CREATED, summary="Create a product")
 def create_product(payload: AdminProductIn, db: DbSession) -> AdminProductOut:
-    return AdminService(db).save_product(payload)
+    product = AdminService(db).save_product(payload)
+    invalidate_catalog()
+    return product
 
 
 @router.get("/products/{product_id}", response_model=AdminProductOut, responses=NOT_FOUND, summary="One product, for editing")
@@ -84,12 +87,16 @@ def get_product(product_id: Annotated[int, Path(ge=1)], db: DbSession) -> AdminP
 
 @router.put("/products/{product_id}", response_model=AdminProductOut, responses=NOT_FOUND, summary="Replace a product's details")
 def update_product(product_id: Annotated[int, Path(ge=1)], payload: AdminProductIn, db: DbSession) -> AdminProductOut:
-    return AdminService(db).save_product(payload, product_id)
+    product = AdminService(db).save_product(payload, product_id)
+    invalidate_catalog()
+    return product
 
 
 @router.patch("/products/{product_id}", response_model=AdminProductSummaryOut, responses=NOT_FOUND, summary="Archive, feature or restock")
 def patch_product(product_id: Annotated[int, Path(ge=1)], payload: AdminProductPatchIn, db: DbSession) -> AdminProductSummaryOut:
-    return AdminService(db).patch_product(product_id, payload)
+    product = AdminService(db).patch_product(product_id, payload)
+    invalidate_catalog()
+    return product
 
 
 @router.get("/brands", response_model=list[BrandOut], summary="Brands, for the product form")
@@ -140,7 +147,9 @@ def get_order(order_number: Annotated[str, Path(max_length=24)], db: DbSession) 
     summary="Move an order to its next status",
 )
 def set_order_status(order_number: Annotated[str, Path(max_length=24)], payload: OrderStatusIn, db: DbSession) -> AdminOrderOut:
-    return AdminService(db).set_order_status(order_number, payload.status)
+    order = AdminService(db).set_order_status(order_number, payload.status)
+    invalidate_catalog()  # cancelling or refunding can restock products
+    return order
 
 
 # ---------- customers ----------

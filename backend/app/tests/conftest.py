@@ -20,6 +20,8 @@ from alembic import command
 from app.core.config import get_settings
 from app.db import seed
 from app.db.session import get_db
+from app.integrations import redis_client
+from app.integrations.cache import invalidate_catalog
 from app.main import app
 from app.models import Order, OrderItem, Product, Review, Role, User
 from app.models.enums import OrderStatus, ReviewStatus, RoleName
@@ -118,6 +120,7 @@ def make_order(db: Session):
             )
         db.add(order)
         db.flush()
+        invalidate_catalog()  # sales and stock changed: cached storefront responses are stale
         return order
 
     return _make
@@ -134,6 +137,7 @@ def make_review(db: Session, make_user):
         )
         db.add(review)
         db.flush()
+        invalidate_catalog()  # ratings changed
         return review
 
     return _make
@@ -150,6 +154,40 @@ def product(db: Session):
 @pytest.fixture(autouse=True)
 def _mysql_strict_mode(db: Session) -> None:
     db.execute(text("SET SESSION sql_mode = 'STRICT_ALL_TABLES,ONLY_FULL_GROUP_BY,NO_ZERO_DATE'"))
+
+
+# ---------- redis ----------
+
+
+class FakeRedis:
+    """The few Redis commands the cache and rate limiter use. Each test gets an empty one."""
+
+    def __init__(self) -> None:
+        self.values: dict[str, str] = {}
+
+    def get(self, key: str) -> str | None:
+        return self.values.get(key)
+
+    def set(self, key: str, value: str, ex: int | None = None) -> bool:
+        self.values[key] = value
+        return True
+
+    def incr(self, key: str) -> int:
+        self.values[key] = str(int(self.values.get(key, "0")) + 1)
+        return int(self.values[key])
+
+    def expire(self, key: str, seconds: int) -> bool:
+        return key in self.values
+
+    def ping(self) -> bool:
+        return True
+
+
+@pytest.fixture(autouse=True)
+def fake_redis(monkeypatch: pytest.MonkeyPatch) -> FakeRedis:
+    fake = FakeRedis()
+    monkeypatch.setattr(redis_client, "get_redis", lambda: fake)
+    return fake
 
 
 # ---------- auth helpers ----------

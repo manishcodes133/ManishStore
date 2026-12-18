@@ -172,3 +172,19 @@ Customer account pages (profile, address book) are **not** part of this step; on
 - **Frontend.** Routes moved into a `(shop)` group so the store and the dashboard have separate frames. `/admin`, `/admin/orders[/number]`, `/admin/products[/new|/id]`, `/admin/customers`, `/admin/coupons`. List filters live in the URL. Charts are hand-drawn SVG with a hover crosshair, keyboard arrows and a "view as table" alternative. `next.config.ts` allows `next/image` to load uploads from the API host.
 - **Tests.** 154 pytest tests (61 new). `next build` passes (84 pages).
 - **Not done / known limits.** No audit log of admin actions; no email to customers on status changes; no bulk actions or CSV export; categories can't yet be edited from the dashboard; the order status buttons trust a single admin at a time (a second admin acting on a stale page gets a clear 409 and the page reloads).
+
+### Phase 7 (completed): customer account pages (2026-12-18)
+
+- **Profile and password.** `/account` shows the name and mobile number (`PATCH /account/profile`) and a password change (`POST /account/password`). Changing the password signs out every other browser; the one that made the change gets a fresh session.
+- **Address book.** `/account/addresses` lists, adds, edits, removes and sets the default address (`/account/addresses` endpoints). Up to 10 addresses. The first one saved becomes the default; removing the default promotes the most recently used one. Addresses belong to their owner only: another customer's address id returns 404.
+- **Shared form.** Checkout and the address book use the same fields and validation (`features/checkout/address-fields.tsx`).
+- **Tests.** 18 new pytest tests across account and cache. Live checks with `curl` covered profile, addresses, default handling and password change against a throwaway customer, which was then removed.
+
+### Phase 8: caching, rate limits, images and query tuning (2026-12-18)
+
+- **Catalogue cache (Redis).** Product list, product detail, related products, categories and search suggestions are cached for up to 5 minutes. Keys include a catalogue version; every write that changes what the storefront shows bumps it (admin product create/edit/archive/restock, order status changes, checkout, cancellation), so older entries become unreachable at once. If Redis is down, requests go to the database.
+- **Rate limits (Redis, per client address).** Sign-in: 10 per 5 minutes. Registration: 5 per hour. Password change: 5 per 10 minutes. Checkout: 20 per minute. Over the limit returns 429 with code `rate_limited`. If Redis is down, limits are not enforced.
+- **Images.** Next serves AVIF and WebP to browsers that support them; uploads are already capped at 2000 px and re-encoded as WebP.
+- **Query tuning.** `EXPLAIN` on the hot storefront and order queries: the category listing, order history and review lookups already use their indexes. The default featured-first listing did a filesort, so migration `a7c3e91f0b24` adds `ix_products_active_featured`.
+- **Known limits.** Cache invalidation runs inside the request, before the database commit, so a read that lands in that gap can cache the old data under the new version until the 5-minute expiry. Rate limits use the connecting address, so behind a reverse proxy they need the proxy's forwarded address configured. Payment confirmation (Phase 6) must call `invalidate_catalog()` when it marks an order paid, because paid sales change the best-selling sort.
+- **Tests.** 172 pytest tests pass (18 new). `alembic check` reports no drift.

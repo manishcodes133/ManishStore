@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import JSONResponse
 
 from app.api.cookies import (
@@ -14,6 +14,7 @@ from app.api.cookies import (
 )
 from app.api.deps import CsrfProtected, DbSession
 from app.core.errors import UnauthorizedError
+from app.integrations.rate_limit import rate_limit
 from app.schemas.auth import LoginIn, RegisterIn, SessionOut
 from app.schemas.common import ErrorResponse
 from app.services.auth_service import AuthService, IssuedSession, to_user_out
@@ -46,7 +47,8 @@ def session(request: Request, response: Response, db: DbSession) -> SessionOut:
     "/register",
     response_model=SessionOut,
     status_code=status.HTTP_201_CREATED,
-    responses={409: {"model": ErrorResponse}},
+    responses={409: {"model": ErrorResponse}, 429: {"model": ErrorResponse}},
+    dependencies=[Depends(rate_limit("register", limit=5, window_seconds=3600))],
     summary="Create a customer account and sign in",
 )
 def register(payload: RegisterIn, request: Request, response: Response, db: DbSession) -> SessionOut:
@@ -54,7 +56,13 @@ def register(payload: RegisterIn, request: Request, response: Response, db: DbSe
     return _signed_in(request, response, db, issued)
 
 
-@router.post("/login", response_model=SessionOut, responses={401: {"model": ErrorResponse}}, summary="Sign in with email and password")
+@router.post(
+    "/login",
+    response_model=SessionOut,
+    responses={401: {"model": ErrorResponse}, 429: {"model": ErrorResponse}},
+    dependencies=[Depends(rate_limit("login", limit=10, window_seconds=300))],
+    summary="Sign in with email and password",
+)
 def login(payload: LoginIn, request: Request, response: Response, db: DbSession) -> SessionOut:
     issued = AuthService(db).login(payload, request.headers.get("user-agent"))
     return _signed_in(request, response, db, issued)

@@ -22,7 +22,6 @@ from app.repositories.commerce_repository import CartRepository, CouponRepositor
 from app.repositories.user_repository import AddressRepository
 from app.schemas.commerce import (
     AddressIn,
-    AddressOut,
     AppliedCouponOut,
     CheckoutIn,
     CouponIn,
@@ -312,9 +311,6 @@ class CheckoutService:
                 existing.is_default = True
                 return
         self.addresses.add(Address(user_id=user.id, is_default=True, country="IN", **wanted))
-
-    def addresses_for(self, user: User) -> list[AddressOut]:
-        return [AddressOut.model_validate(a) for a in self.addresses.list_for_user(user.id)]
 
     # ---------- orders ----------
 
