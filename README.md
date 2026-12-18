@@ -68,6 +68,26 @@ pytest
 ruff check . && ruff format --check .
 ```
 
+## Tests
+
+GitHub Actions (`.github/workflows/ci.yml`) runs all of these on pushes to `main` and on pull requests.
+
+```bash
+cd backend && pytest            # needs MySQL; see "Run the backend"
+cd frontend && npm test         # component tests (Vitest)
+```
+
+The checkout test drives a real browser, so it needs the seeded API running and a production build:
+
+```bash
+cd frontend
+npx playwright install chromium # once
+npm run build
+npm run test:e2e
+```
+
+It expects the site on port 3000 and the API on port 8000. For other ports, set `NEXT_PUBLIC_API_BASE_URL`, and set `E2E_BASE_URL` to use a server you've already started. Each run creates a test account, and sign-up is limited to 5 per hour.
+
 ## Run the legacy site
 
 ```bash

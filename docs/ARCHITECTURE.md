@@ -198,3 +198,10 @@ Customer account pages (profile, address book) are **not** part of this step; on
 - **Configuration.** `CASHFREE_ENV` (`sandbox` or `production`), `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `SITE_URL`, `PUBLIC_API_URL`. With no keys, paying returns 503 and everything else works as before.
 - **Tests.** 19 new pytest tests with a fake Cashfree client and real HMAC signatures over the exact bytes sent: start, retries, valid, bad, changed and stale signatures, redelivery, amount mismatch, failures and retry, drop-off, late success after cancel, sync and privacy. 191 backend tests pass.
 - **Not done.** No live sandbox test yet: it needs your Cashfree sandbox keys. Webhooks need a public URL in local testing. There are no refunds (a late payment for a cancelled order is logged for a manual refund). Admins can still set an order to `paid` by hand, which bypasses Cashfree.
+
+### Phase 9: tests and CI (2026-12-18)
+
+- **Backend.** 191 pytest tests against real MySQL.
+- **Components.** 19 Vitest tests (Testing Library, jsdom): price and search helpers, the API client's CSRF and refresh retries, address rules, sign-up validation, and the order page's payment states.
+- **End to end.** One Playwright test (`frontend/e2e/checkout.spec.ts`): register, add to cart, check out, confirm the order can be paid, cancel it.
+- **CI.** `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests: ruff, `alembic check` and pytest; ESLint, type check and Vitest; then the Playwright test against a freshly seeded API and a production build.

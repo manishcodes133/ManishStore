@@ -14,7 +14,7 @@ import { cartActions, openCart } from "@/features/cart/store";
 import { isApiError } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
 import { formatPrice } from "@/lib/format";
-import { checkoutApi, type AddressInput, type Quote, type SavedAddress } from "./api";
+import { checkoutApi, type Quote, type SavedAddress } from "./api";
 import { AddressFields, readAddress, validateAddress, type FieldErrors } from "./address-fields";
 import { useRequireUser } from "./use-require-user";
 
@@ -179,8 +179,7 @@ export function CheckoutView() {
         <section aria-labelledby="payment-title" className="rounded-card border border-line bg-surface p-6 sm:p-8">
           <h2 id="payment-title" className="font-display text-lg font-semibold">Payment</h2>
           <p className="mt-2 text-sm text-muted">
-            Your order is created and its items are reserved for you. Secure online payment is added in the next update; until then your order stays
-            <span className="font-medium text-ink"> awaiting payment</span>.
+            Your order is created and its items are reserved for you. You then pay securely with Cashfree from the order page.
           </p>
         </section>
       </div>
