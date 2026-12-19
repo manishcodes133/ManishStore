@@ -34,7 +34,7 @@ test("a new customer can order a product and cancel it before paying", async ({ 
 
     await expect(page).toHaveURL(/\/orders\/MS[A-Z0-9-]+\?placed=1$/);
     await expect(page.getByText("Thank you, your order is placed")).toBeVisible();
-    await expect(page.getByText(product.name)).toBeVisible();
+    await expect(page.getByText(product.name).filter({ visible: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Pay now" })).toBeEnabled();
   });
 
