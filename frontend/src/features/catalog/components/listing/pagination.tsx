@@ -10,7 +10,7 @@ export function Pagination({ query, page, totalPages }: { query: ProductQuery; p
   const base = "inline-flex size-10 items-center justify-center rounded-pill text-sm font-medium tabular-nums transition-colors";
 
   return (
-    <nav aria-label="Pagination" className="mt-12 flex items-center justify-center gap-1">
+    <nav aria-label="Pagination" className="flex items-center gap-1 sm:ml-auto">
       {page > 1 ? (
         <Link href={href(page - 1)} className={cn(base, "hover:bg-sunken")} aria-label="Previous page" rel="prev">
           <ChevronLeft className="size-4" aria-hidden />

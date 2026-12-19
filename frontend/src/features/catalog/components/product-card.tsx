@@ -26,8 +26,8 @@ export function ProductCard({ product, preload = false, highlight }: ProductCard
   const keyFacts = product.highlights.slice(0, 2).join(" · ");
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface transition-[box-shadow,border-color,transform] duration-300 ease-out-expo hover:-translate-y-1 hover:border-line-strong hover:shadow-lift">
-      <div className="relative aspect-[5/4] overflow-hidden bg-canvas">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition-[box-shadow,border-color,transform] duration-300 ease-out-expo hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lift">
+      <div className="relative aspect-[4/3] overflow-hidden bg-canvas">
         {image && (
           <Image
             src={image.url}
@@ -35,7 +35,7 @@ export function ProductCard({ product, preload = false, highlight }: ProductCard
             fill
             sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 22vw"
             className={cn(
-              "object-contain p-6 transition-[transform,opacity,filter] duration-500 ease-out-expo group-hover:scale-[1.05]",
+              "object-contain p-4 transition-[transform,opacity,filter] duration-500 ease-out-expo group-hover:scale-[1.04]",
               soldOut && "opacity-55 grayscale",
             )}
             preload={preload}
@@ -49,20 +49,20 @@ export function ProductCard({ product, preload = false, highlight }: ProductCard
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 p-5">
+      <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-center justify-between gap-2 text-xs text-muted">
-          <span className="font-medium text-ink"><Highlight text={product.brand} query={highlight} /></span>
+          <span className="font-semibold tracking-wide text-ink uppercase"><Highlight text={product.brand} query={highlight} /></span>
           <span>{product.category.name}</span>
         </div>
 
-        <h3 className="font-display text-base leading-snug font-semibold text-balance">
+        <h3 className="line-clamp-2 font-display text-[0.9375rem] leading-snug font-semibold transition-colors group-hover:text-signal-hover">
           {/* The ::after stretches this link over the card; action buttons sit above it via z-10. */}
-          <Link href={href} className="after:absolute after:inset-0 focus-visible:outline-none">
+          <Link href={href} className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-signal">
             <Highlight text={product.name} query={highlight} />
           </Link>
         </h3>
 
-        {keyFacts && <p className="line-clamp-2 text-xs leading-relaxed text-muted">{keyFacts}</p>}
+        {keyFacts && <p className="line-clamp-1 text-xs text-muted">{keyFacts}</p>}
 
         {product.rating && product.rating.count > 0 && (
           <p className="flex items-center gap-1 text-xs text-muted">
@@ -72,9 +72,9 @@ export function ProductCard({ product, preload = false, highlight }: ProductCard
           </p>
         )}
 
-        <div className="mt-auto flex flex-col gap-3 pt-2">
+        <div className="mt-auto flex flex-col gap-2 pt-1">
           <Price price={product.price} compareAtPrice={product.compareAtPrice} />
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <StockIndicator stock={product.stock} showCount />
             <AddToCartButton product={product} className="relative z-10" />
           </div>

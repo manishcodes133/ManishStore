@@ -6,7 +6,7 @@ import { useCallback, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { useDismissable } from "@/lib/use-dismissable";
 import { PAGE_SIZE_OPTIONS, DEFAULT_PAGE_SIZE, SORT_OPTIONS, updateQuery } from "../../query";
-import type { Category, ProductFacets, ProductSort } from "../../types";
+import type { ProductFacets, ProductSort } from "../../types";
 import { useCatalogNavigation } from "./catalog-navigation";
 import { FilterPanel } from "./filter-panel";
 
@@ -40,11 +40,10 @@ function PageSizeSelect() {
 interface ListingToolbarProps {
   total: number;
   facets: ProductFacets;
-  categories: Category[];
   activeFilterCount: number;
 }
 
-export function ListingToolbar({ total, facets, categories, activeFilterCount }: ListingToolbarProps) {
+export function ListingToolbar({ total, facets, activeFilterCount }: ListingToolbarProps) {
   const { query, navigate, pending } = useCatalogNavigation();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -52,7 +51,7 @@ export function ListingToolbar({ total, facets, categories, activeFilterCount }:
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex min-h-[3.25rem] flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <p className="text-sm text-muted" aria-live="polite">
           <span className="font-semibold text-ink tabular-nums">{total}</span> {total === 1 ? "product" : "products"}
         </p>
@@ -92,7 +91,7 @@ export function ListingToolbar({ total, facets, categories, activeFilterCount }:
                 </IconButton>
               </div>
               <div className="flex-1 overflow-y-auto px-5 py-6">
-                <FilterPanel facets={facets} categories={categories} />
+                <FilterPanel facets={facets} />
                 <div className="flex items-center justify-between gap-4 border-t border-line pt-6 sm:hidden">
                   <span className="text-sm font-semibold">Products per page</span>
                   <PageSizeSelect />

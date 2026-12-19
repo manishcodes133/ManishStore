@@ -15,7 +15,7 @@ export function CategoryChips({ categories }: { categories: Category[] }) {
   const options = [{ slug: undefined, name: "All", productCount: total }, ...categories.filter((c) => c.productCount > 0)];
 
   return (
-    <nav aria-label="Categories" className="-mx-5 mb-8 sm:mx-0">
+    <nav aria-label="Categories" className="-mx-5 mb-6 sm:mx-0">
       <ul className="flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
         {options.map((c) => {
           const active = query.category === c.slug;
@@ -26,7 +26,7 @@ export function CategoryChips({ categories }: { categories: Category[] }) {
                 aria-pressed={active}
                 onClick={() => navigate(updateQuery(query, { category: c.slug }))}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-pill border px-4 py-2 text-sm font-medium transition-colors",
+                  "inline-flex items-center gap-2 rounded-pill border px-3.5 py-1.5 text-sm font-medium transition-colors",
                   active ? "border-contrast bg-contrast text-on-contrast" : "border-line bg-surface text-ink hover:border-line-strong hover:bg-sunken",
                 )}
               >

@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function ProductsPage({ searchParams }: PageProps<"/products">) {
   return (
-    <div className="container-page py-10 lg:py-14">
+    <div className="container-page py-6 lg:py-8">
       <Suspense fallback={<ListingSkeleton />}>
         <Listing searchParams={searchParams} />
       </Suspense>
@@ -41,33 +41,38 @@ async function Listing({ searchParams }: { searchParams: PageProps<"/products">[
 
   return (
     <CatalogNavigationProvider query={query}>
-      <header className="mb-8 max-w-3xl">
-        <p className="eyebrow mb-3 text-signal-hover">Shop</p>
-        <h1 className="font-display text-display-lg font-semibold text-balance">{title}</h1>
-        <p className="mt-3 text-muted">{subtitle}</p>
+      <header className="mb-5 max-w-3xl">
+        <p className="eyebrow mb-1.5 text-signal-hover">Shop</p>
+        <h1 className="font-display text-display-md font-semibold text-balance">{title}</h1>
+        <p className="mt-1.5 text-sm text-muted">{subtitle}</p>
       </header>
 
       <CategoryChips categories={categories} />
 
-      <div className="grid gap-10 lg:grid-cols-[240px_minmax(0,1fr)] xl:gap-14">
+      <div className="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside aria-label="Filters" className="hidden lg:block">
-          <div className="sticky top-24">
-            <FilterPanel facets={result.facets} categories={categories} />
+          {/* Scrolls on its own, so a long brand list stays reachable while the panel is stuck. */}
+          <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto px-1 pb-2 [scrollbar-width:thin]">
+            {/* Same height and rule as the toolbar beside it. */}
+            <h2 className="mb-4 flex h-[3.25rem] items-start border-b border-line pt-2.5 text-sm font-semibold">Filters</h2>
+            <FilterPanel facets={result.facets} />
           </div>
         </aside>
 
         <div>
-          <ListingToolbar total={result.total} facets={result.facets} categories={categories} activeFilterCount={activeFilterCount(query)} />
+          <ListingToolbar total={result.total} facets={result.facets} activeFilterCount={activeFilterCount(query)} />
           <ActiveFilters query={query} categories={categories} />
 
           <PendingRegion>
             {result.items.length > 0 ? (
               <>
-                <ProductGrid products={result.items} preloadFirst={3} highlight={query.q} layout="sidebar" />
-                <Pagination query={query} page={page} totalPages={result.totalPages} />
-                <p className="mt-6 text-center text-xs text-subtle">
-                  Showing {(page - 1) * result.pageSize + 1}–{(page - 1) * result.pageSize + result.items.length} of {result.total}
-                </p>
+                <ProductGrid products={result.items} preloadFirst={4} highlight={query.q} layout="sidebar" />
+                <div className="mt-8 flex flex-col items-center gap-3 border-t border-line pt-4 sm:flex-row sm:justify-between">
+                  <p className="text-xs text-muted tabular-nums">
+                    Showing {(page - 1) * result.pageSize + 1}–{(page - 1) * result.pageSize + result.items.length} of {result.total}
+                  </p>
+                  <Pagination query={query} page={page} totalPages={result.totalPages} />
+                </div>
               </>
             ) : result.total > 0 ? (
               // Page number past the end (e.g. an old link after filters changed).
@@ -115,12 +120,12 @@ function NoResults({ q, filtered, sort, pageSize }: { q?: string; filtered: bool
 function ListingSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading products">
-      <div className="mb-10 space-y-3">
+      <div className="mb-5 space-y-2">
         <Skeleton className="h-3 w-12" />
-        <Skeleton className="h-12 w-72 max-w-full" />
+        <Skeleton className="h-9 w-64 max-w-full" />
         <Skeleton className="h-4 w-96 max-w-full" />
       </div>
-      <div className="grid gap-10 lg:grid-cols-[240px_minmax(0,1fr)] xl:gap-14">
+      <div className="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
         <div className="hidden space-y-4 lg:block">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-6 w-full" />
@@ -131,7 +136,7 @@ function ListingSkeleton() {
             <Skeleton className="h-5 w-24" />
             <Skeleton className="h-10 w-64 rounded-pill" />
           </div>
-          <ProductGridSkeleton count={6} layout="sidebar" />
+          <ProductGridSkeleton count={8} layout="sidebar" />
         </div>
       </div>
     </div>

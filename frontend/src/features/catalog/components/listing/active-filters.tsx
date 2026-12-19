@@ -35,7 +35,7 @@ export function ActiveFilters({ query, categories }: { query: ProductQuery; cate
   const clearHref = productsHref({ sort: query.sort, pageSize: query.pageSize });
 
   return (
-    <div className="mb-6 flex flex-wrap items-center gap-2" role="group" aria-label="Active filters">
+    <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Active filters">
       {chips.map((chip) => (
         <Link
           key={chip.label}
