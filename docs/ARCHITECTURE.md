@@ -205,3 +205,10 @@ Customer account pages (profile, address book) are **not** part of this step; on
 - **Components.** 19 Vitest tests (Testing Library, jsdom): price and search helpers, the API client's CSRF and refresh retries, address rules, sign-up validation, and the order page's payment states.
 - **End to end.** One Playwright test (`frontend/e2e/checkout.spec.ts`): register, add to cart, check out, confirm the order can be paid, cancel it.
 - **CI.** `.github/workflows/ci.yml` runs on pushes to `main` and on pull requests: ruff, `alembic check` and pytest; ESLint, type check and Vitest; then the Playwright test against a freshly seeded API and a production build.
+
+### Phase 10: release preparation (2026-12-18)
+
+- **Production setup.** `docker-compose.prod.yml` adds the storefront (`frontend/Dockerfile`) and runs the API in production mode. The storefront builds when its container starts, because product pages are prerendered from the API.
+- **Docs.** [DEPLOYMENT.md](DEPLOYMENT.md), a current README with a quick start, and `.env.example` defaults that match each other (ports 3000 and 8000).
+- **Fresh-clone check.** A clean copy set up with the production files: migrations, seed, storefront build and page requests all worked.
+- **Open.** The Playwright checkout test fails in CI; the Cashfree sandbox flow still needs real test keys.

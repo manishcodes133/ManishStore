@@ -1,13 +1,28 @@
 # ManishStore
 
-An e-commerce store for consumer electronics, being rebuilt from a 2024 Vite prototype into a full-stack application.
+An e-commerce store for consumer electronics, rebuilt from a 2024 Vite prototype into a full-stack application: catalogue and search, accounts, cart, coupons, checkout, Cashfree payments and an admin dashboard.
 
-| Folder | What it is | Status |
-|---|---|---|
-| [`frontend/`](frontend/) | Next.js 16 (App Router), TypeScript, Tailwind CSS v4, Framer Motion, Lucide | Phases 2–3 done |
-| [`backend/`](backend/) | FastAPI, SQLAlchemy 2, Alembic, MySQL 8.4, Redis 7 | Phase 4 done: catalogue API |
-| [`legacy/`](legacy/) | The original HTML/CSS/JS + Vite 5 site, kept unchanged | Still runs |
-| [`docs/`](docs/) | [Architecture & plan](docs/ARCHITECTURE.md), [design system](docs/DESIGN-SYSTEM.md) | |
+| Folder | What it is |
+|---|---|
+| [`frontend/`](frontend/) | Next.js 16 (App Router), TypeScript, Tailwind CSS v4, Framer Motion, Lucide |
+| [`backend/`](backend/) | FastAPI, SQLAlchemy 2, Alembic, MySQL 8.4, Redis 7 |
+| [`legacy/`](legacy/) | The original HTML/CSS/JS + Vite 5 site, kept unchanged |
+| [`docs/`](docs/) | [Architecture & plan](docs/ARCHITECTURE.md), [design system](docs/DESIGN-SYSTEM.md), [deployment](docs/DEPLOYMENT.md) |
+
+## Quick start
+
+Requires Docker with Compose v2 and Node.js 20.19 or later.
+
+```bash
+cp .env.example .env    # set the passwords and JWT_SECRET
+docker compose up -d --build
+docker compose exec backend python -m app.db.seed
+
+cd frontend
+cp .env.example .env.local    # then set CATALOG_SOURCE=api
+npm install
+npm run dev                   # http://localhost:3000
+```
 
 ## Run the frontend
 

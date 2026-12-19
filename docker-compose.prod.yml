@@ -1,0 +1,29 @@
+# Production additions to docker-compose.yml: the storefront, and the API in production mode.
+# See docs/DEPLOYMENT.md. Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  backend:
+    environment:
+      APP_ENV: production
+      # Addresses whose X-Forwarded-For header is trusted (rate limits are per client address).
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      CATALOG_SOURCE: api
+      API_BASE_URL: http://backend:8000/api/v1
+      NEXT_PUBLIC_API_BASE_URL: ${PUBLIC_API_URL:?set in .env}/api/v1
+      NEXT_PUBLIC_SITE_URL: ${SITE_URL:?set in .env}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5m
