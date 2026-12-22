@@ -64,16 +64,17 @@ export function ProductGallery({ images, name }: { images: ProductImage[]; name:
         {count > 1 && (
           <>
             <div className="absolute top-1/2 left-4 -translate-y-1/2">
-              <IconButton label="Previous image" className="bg-surface/90 shadow-card opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100" onClick={() => step(-1)}>
+              {/* Always visible on touch screens, where there is no hover; fades in on desktop. */}
+              <IconButton label="Previous image" className="bg-surface/90 shadow-card transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" onClick={() => step(-1)}>
                 <ChevronLeft className="size-5" aria-hidden />
               </IconButton>
             </div>
             <div className="absolute top-1/2 right-4 -translate-y-1/2">
-              <IconButton label="Next image" className="bg-surface/90 shadow-card opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100" onClick={() => step(1)}>
+              <IconButton label="Next image" className="bg-surface/90 shadow-card transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" onClick={() => step(1)}>
                 <ChevronRight className="size-5" aria-hidden />
               </IconButton>
             </div>
-            <p className="absolute bottom-4 left-4 rounded-pill bg-surface/90 px-2.5 py-1 text-xs font-medium tabular-nums" aria-live="polite">
+            <p className="absolute bottom-4 left-4 rounded-pill bg-surface/90 px-2.5 py-1 text-xs font-medium tabular-nums">
               {index + 1} / {count}
             </p>
           </>

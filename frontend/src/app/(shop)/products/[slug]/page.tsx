@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Check, ChevronRight, RotateCcw, ShieldCheck, Truck } from "lucide-react";
+import { Check, ChevronRight, RotateCcw, ShieldCheck, Star, Truck } from "lucide-react";
 import { Reveal } from "@/components/motion/reveal";
 import { Price } from "@/components/ui/price";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -72,7 +72,16 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             <Link href={`/products?category=${product.category.slug}`} className="hover:text-ink hover:underline">{product.category.name}</Link>
           </p>
           <h1 className="mt-3 font-display text-display-md font-semibold text-balance">{product.name}</h1>
-          <p className="mt-2 text-xs text-subtle">SKU {product.sku}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-subtle">
+            {product.rating && product.rating.count > 0 && (
+              <span className="flex items-center gap-1 text-muted">
+                <Star className="size-3.5 fill-ink text-ink" aria-hidden />
+                <span className="font-medium text-ink">{product.rating.average.toFixed(1)}</span>
+                <span>({product.rating.count} reviews)</span>
+              </span>
+            )}
+            <span>SKU {product.sku}</span>
+          </div>
 
           <Price price={product.price} compareAtPrice={product.compareAtPrice} size="lg" showSavings className="mt-6" />
           <StockIndicator stock={product.stock} showCount className="mt-3 text-sm" />
