@@ -3,7 +3,14 @@ import type { NextConfig } from "next";
 // Product images uploaded in the admin dashboard are served by the API, so next/image must be allowed to load them.
 const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ? new URL(process.env.NEXT_PUBLIC_API_BASE_URL) : null;
 
+// Serves the API under the storefront's own address, so the browser treats its cookies as first-party.
+const proxyPath = process.env.NEXT_PUBLIC_API_PROXY_PATH;
+
 const nextConfig: NextConfig = {
+  async rewrites() {
+    if (!apiBase || !proxyPath) return [];
+    return [{ source: `${proxyPath}/:path*`, destination: `${apiBase.href.replace(/\/$/, "")}/:path*` }];
+  },
   images: {
     remotePatterns: apiBase
       ? [
