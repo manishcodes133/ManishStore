@@ -21,5 +21,7 @@ export const serverConfig = {
 export const publicConfig = {
   /** Base URL the browser uses to reach FastAPI. */
   apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1",
+  /** When set (e.g. "/api/v1"), the browser calls the API through the storefront's own address. */
+  apiProxyPath: process.env.NEXT_PUBLIC_API_PROXY_PATH ?? "",
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
 } as const;
