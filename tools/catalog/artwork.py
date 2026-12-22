@@ -626,6 +626,14 @@ TEMPLATES = {
 
 
 def render(template: str, body: str, a1: str, a2: str, title: str) -> str:
-    art = Art(body, a1, a2)
-    TEMPLATES[template](art)
-    return art.svg(title)
+    """Uniform placeholder artwork: one outlined card with the brand's orange accent.
+
+    The same drawing is used for every product and category. The stroke is grey and the
+    background transparent, so it reads on both the light and dark themes.
+    """
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-label="{title}">'
+        '<rect x="270" y="234" width="400" height="320" rx="28" fill="none" stroke="#5d616b" stroke-width="6"/>'
+        '<circle cx="470" cy="394" r="46" fill="#ff5a1f"/>'
+        "</svg>\n"
+    )
