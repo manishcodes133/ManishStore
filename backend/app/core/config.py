@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     mysql_test_database: str = "manishstore_test"
     mysql_user: str = "manishstore"
     mysql_password: SecretStr = SecretStr("")
+    # Hosted MySQL services such as TiDB Cloud require TLS. MYSQL_SSL_CA is optional: a CA file path, else system roots.
+    mysql_ssl: bool = False
+    mysql_ssl_ca: str = ""
 
     redis_url: str = "redis://localhost:6379/0"
 
